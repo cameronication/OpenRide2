@@ -1,0 +1,269 @@
+import {
+  users,
+  drivers,
+  driverSchedules,
+  rideRequests,
+  type User,
+  type UpsertUser,
+  type Driver,
+  type InsertDriver,
+  type DriverSchedule,
+  type InsertDriverSchedule,
+  type RideRequest,
+  type InsertRideRequest,
+  type DriverWithUser,
+  type RideRequestWithDetails,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc, or } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (mandatory for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Driver operations
+  getDriverByUserId(userId: string): Promise<DriverWithUser | undefined>;
+  createDriver(driver: InsertDriver): Promise<Driver>;
+  updateDriverAvailability(driverId: string, isAvailable: boolean): Promise<void>;
+  getDriverByCode(driverCode: string): Promise<DriverWithUser | undefined>;
+  generateDriverCode(): Promise<string>;
+  
+  // Driver schedule operations
+  getDriverSchedules(driverId: string): Promise<DriverSchedule[]>;
+  upsertDriverSchedule(schedule: InsertDriverSchedule): Promise<DriverSchedule>;
+  deleteDriverSchedule(scheduleId: string): Promise<void>;
+  
+  // Ride request operations
+  createRideRequest(request: InsertRideRequest): Promise<RideRequest>;
+  getRideRequestsByDriverId(driverId: string): Promise<RideRequestWithDetails[]>;
+  getRideRequestsByRiderId(riderId: string): Promise<RideRequestWithDetails[]>;
+  updateRideRequestStatus(requestId: string, status: string): Promise<RideRequest>;
+  getRideRequest(requestId: string): Promise<RideRequestWithDetails | undefined>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Driver operations
+  async getDriverByUserId(userId: string): Promise<DriverWithUser | undefined> {
+    const result = await db
+      .select()
+      .from(drivers)
+      .innerJoin(users, eq(drivers.userId, users.id))
+      .where(eq(drivers.userId, userId));
+    
+    if (result.length === 0) return undefined;
+    
+    return {
+      ...result[0].drivers,
+      user: result[0].users,
+    };
+  }
+
+  async createDriver(driver: InsertDriver): Promise<Driver> {
+    const [newDriver] = await db
+      .insert(drivers)
+      .values(driver)
+      .returning();
+    return newDriver;
+  }
+
+  async updateDriverAvailability(driverId: string, isAvailable: boolean): Promise<void> {
+    await db
+      .update(drivers)
+      .set({ 
+        isManuallyAvailable: isAvailable,
+        updatedAt: new Date(),
+      })
+      .where(eq(drivers.id, driverId));
+  }
+
+  async getDriverByCode(driverCode: string): Promise<DriverWithUser | undefined> {
+    const result = await db
+      .select()
+      .from(drivers)
+      .innerJoin(users, eq(drivers.userId, users.id))
+      .where(eq(drivers.driverCode, driverCode));
+    
+    if (result.length === 0) return undefined;
+    
+    return {
+      ...result[0].drivers,
+      user: result[0].users,
+    };
+  }
+
+  async generateDriverCode(): Promise<string> {
+    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let code: string;
+    let isUnique = false;
+    
+    do {
+      code = '';
+      for (let i = 0; i < 6; i++) {
+        code += characters.charAt(Math.floor(Math.random() * characters.length));
+      }
+      
+      const existing = await db
+        .select()
+        .from(drivers)
+        .where(eq(drivers.driverCode, code));
+      
+      isUnique = existing.length === 0;
+    } while (!isUnique);
+    
+    return code;
+  }
+
+  // Driver schedule operations
+  async getDriverSchedules(driverId: string): Promise<DriverSchedule[]> {
+    return await db
+      .select()
+      .from(driverSchedules)
+      .where(and(
+        eq(driverSchedules.driverId, driverId),
+        eq(driverSchedules.isActive, true)
+      ));
+  }
+
+  async upsertDriverSchedule(schedule: InsertDriverSchedule): Promise<DriverSchedule> {
+    const existing = await db
+      .select()
+      .from(driverSchedules)
+      .where(and(
+        eq(driverSchedules.driverId, schedule.driverId),
+        eq(driverSchedules.dayOfWeek, schedule.dayOfWeek)
+      ));
+
+    if (existing.length > 0) {
+      const [updated] = await db
+        .update(driverSchedules)
+        .set({
+          startTime: schedule.startTime,
+          endTime: schedule.endTime,
+          isActive: schedule.isActive,
+        })
+        .where(eq(driverSchedules.id, existing[0].id))
+        .returning();
+      return updated;
+    } else {
+      const [newSchedule] = await db
+        .insert(driverSchedules)
+        .values(schedule)
+        .returning();
+      return newSchedule;
+    }
+  }
+
+  async deleteDriverSchedule(scheduleId: string): Promise<void> {
+    await db
+      .update(driverSchedules)
+      .set({ isActive: false })
+      .where(eq(driverSchedules.id, scheduleId));
+  }
+
+  // Ride request operations
+  async createRideRequest(request: InsertRideRequest): Promise<RideRequest> {
+    const [newRequest] = await db
+      .insert(rideRequests)
+      .values(request)
+      .returning();
+    return newRequest;
+  }
+
+  async getRideRequestsByDriverId(driverId: string): Promise<RideRequestWithDetails[]> {
+    const result = await db
+      .select()
+      .from(rideRequests)
+      .innerJoin(users, eq(rideRequests.riderId, users.id))
+      .innerJoin(drivers, eq(rideRequests.driverId, drivers.id))
+      .innerJoin(users as any, eq(drivers.userId, users.id))
+      .where(eq(rideRequests.driverId, driverId))
+      .orderBy(desc(rideRequests.createdAt));
+
+    return result.map(row => ({
+      ...row.ride_requests,
+      rider: row.users,
+      driver: {
+        ...row.drivers,
+        user: row.users,
+      },
+    }));
+  }
+
+  async getRideRequestsByRiderId(riderId: string): Promise<RideRequestWithDetails[]> {
+    const result = await db
+      .select()
+      .from(rideRequests)
+      .innerJoin(users, eq(rideRequests.riderId, users.id))
+      .innerJoin(drivers, eq(rideRequests.driverId, drivers.id))
+      .innerJoin(users as any, eq(drivers.userId, users.id))
+      .where(eq(rideRequests.riderId, riderId))
+      .orderBy(desc(rideRequests.createdAt));
+
+    return result.map(row => ({
+      ...row.ride_requests,
+      rider: row.users,
+      driver: {
+        ...row.drivers,
+        user: row.users,
+      },
+    }));
+  }
+
+  async updateRideRequestStatus(requestId: string, status: string): Promise<RideRequest> {
+    const [updated] = await db
+      .update(rideRequests)
+      .set({ 
+        status,
+        updatedAt: new Date(),
+      })
+      .where(eq(rideRequests.id, requestId))
+      .returning();
+    return updated;
+  }
+
+  async getRideRequest(requestId: string): Promise<RideRequestWithDetails | undefined> {
+    const result = await db
+      .select()
+      .from(rideRequests)
+      .innerJoin(users, eq(rideRequests.riderId, users.id))
+      .innerJoin(drivers, eq(rideRequests.driverId, drivers.id))
+      .innerJoin(users as any, eq(drivers.userId, users.id))
+      .where(eq(rideRequests.id, requestId));
+
+    if (result.length === 0) return undefined;
+
+    const row = result[0];
+    return {
+      ...row.ride_requests,
+      rider: row.users,
+      driver: {
+        ...row.drivers,
+        user: row.users,
+      },
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();
