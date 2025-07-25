@@ -106,20 +106,7 @@ export default function MyRideRequests() {
     }
   };
 
-  const getStatusDescription = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return 'Waiting for driver response';
-      case 'accepted':
-        return 'Driver is on the way to pickup';
-      case 'picked_up':
-        return 'En route to destination';
-      case 'in_progress':
-        return 'Ride in progress';
-      default:
-        return status;
-    }
-  };
+
 
   return (
     <Card className="openride-card">
@@ -159,7 +146,7 @@ export default function MyRideRequests() {
                         minute: '2-digit' 
                       })}
                     </p>
-                    <p className="text-sm font-medium mt-1">{getStatusDescription(request.status)}</p>
+
                   </div>
                   {getStatusBadge(request.status)}
                 </div>
