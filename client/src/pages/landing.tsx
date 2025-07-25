@@ -1,27 +1,30 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Car, Users, Shield, Clock } from "lucide-react";
-import { signInWithGoogle } from "@/lib/firebase";
-import { useToast } from "@/hooks/use-toast";
+import AuthForm from "@/components/auth-form";
+import { useState } from "react";
 
 export default function Landing() {
-  const { toast } = useToast();
+  const [showAuth, setShowAuth] = useState(false);
 
-  const handleSignIn = async () => {
-    try {
-      await signInWithGoogle();
-      toast({
-        title: "Welcome to OpenRide!",
-        description: "Successfully signed in",
-      });
-    } catch (error) {
-      toast({
-        title: "Sign In Failed",
-        description: "Unable to sign in with Google",
-        variant: "destructive",
-      });
-    }
-  };
+  if (showAuth) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          <AuthForm />
+          <div className="text-center mt-4">
+            <Button
+              variant="ghost"
+              onClick={() => setShowAuth(false)}
+              className="text-sm text-gray-600"
+            >
+              ← Back to landing page
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -33,10 +36,10 @@ export default function Landing() {
               <h1 className="text-2xl font-bold text-primary">OpenRide</h1>
             </div>
             <Button 
-              onClick={handleSignIn}
+              onClick={() => setShowAuth(true)}
               className="openride-primary-btn"
             >
-              Sign In with Google
+              Sign In
             </Button>
           </div>
         </div>
@@ -54,7 +57,7 @@ export default function Landing() {
           </p>
           <Button 
             size="lg"
-            onClick={handleSignIn}
+            onClick={() => setShowAuth(true)}
             className="openride-primary-btn text-lg px-8 py-3"
           >
             Get Started

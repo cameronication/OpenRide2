@@ -1,5 +1,13 @@
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, User } from "firebase/auth";
+import { 
+  getAuth, 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signOut, 
+  onAuthStateChanged, 
+  User,
+  updateProfile
+} from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -16,16 +24,26 @@ const app = initializeApp(firebaseConfig);
 // Initialize Firebase Authentication and get a reference to the service
 export const auth = getAuth(app);
 
-// Google Auth Provider
-const googleProvider = new GoogleAuthProvider();
-
-// Sign in with Google
-export const signInWithGoogle = async () => {
+// Sign up with email and password
+export const signUpWithEmail = async (email: string, password: string, displayName: string) => {
   try {
-    const result = await signInWithPopup(auth, googleProvider);
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    // Update the user's display name
+    await updateProfile(result.user, { displayName });
     return result.user;
   } catch (error) {
-    console.error("Error signing in with Google:", error);
+    console.error("Error creating account:", error);
+    throw error;
+  }
+};
+
+// Sign in with email and password
+export const signInWithEmail = async (email: string, password: string) => {
+  try {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    return result.user;
+  } catch (error) {
+    console.error("Error signing in:", error);
     throw error;
   }
 };
