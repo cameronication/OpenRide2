@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { History } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { History, Phone } from "lucide-react";
 import type { RideRequestWithDetails } from "@shared/schema";
 
 interface RideHistoryProps {
@@ -11,10 +12,29 @@ interface RideHistoryProps {
 }
 
 export default function RideHistory({ userType }: RideHistoryProps) {
+  const { toast } = useToast();
   const { data: requests, isLoading } = useQuery({
     queryKey: userType === 'driver' ? ['/api/driver/requests'] : ['/api/rides/my-requests'],
     retry: false,
   });
+
+  const handleCall = (phoneNumber: string, userName: string) => {
+    if (!phoneNumber) {
+      toast({
+        title: "No Phone Number",
+        description: "This user hasn't provided a phone number",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Open phone dialer
+    window.location.href = `tel:${phoneNumber}`;
+    toast({
+      title: "Calling...",
+      description: `Calling ${userName}`,
+    });
+  };
 
   if (isLoading) {
     return (
@@ -95,13 +115,21 @@ export default function RideHistory({ userType }: RideHistoryProps) {
                       {request.pickupAddress} → {request.dropoffAddress}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right flex flex-col items-end gap-2">
                     {getStatusBadge(request.status)}
                     {request.status === 'completed' && (
                       <p className="text-sm text-gray-500 mt-1">
                         {Math.floor(Math.random() * 30 + 10)} min
                       </p>
                     )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleCall(otherUser.phoneNumber, getDisplayName(otherUser))}
+                      className="p-2 h-8 w-8 border-green-500 text-green-600 hover:bg-green-50"
+                    >
+                      <Phone className="h-3 w-3" />
+                    </Button>
                   </div>
                 </div>
               );

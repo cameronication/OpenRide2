@@ -30,6 +30,7 @@ export const users = pgTable("users", {
   email: varchar("email").unique(),
   displayName: varchar("display_name"),
   photoUrl: varchar("photo_url"),
+  phoneNumber: varchar("phone_number"), // Required for calling functionality
   firebaseUid: varchar("firebase_uid"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

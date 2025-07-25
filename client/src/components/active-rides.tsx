@@ -69,6 +69,24 @@ export default function ActiveRides() {
     updateStatusMutation.mutate({ requestId, status: 'completed' });
   };
 
+  const handleCall = (phoneNumber: string, userName: string) => {
+    if (!phoneNumber) {
+      toast({
+        title: "No Phone Number",
+        description: "This user hasn't provided a phone number",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Open phone dialer
+    window.location.href = `tel:${phoneNumber}`;
+    toast({
+      title: "Calling...",
+      description: `Calling ${userName}`,
+    });
+  };
+
   if (isLoading) {
     return (
       <Card className="openride-card">
@@ -204,7 +222,13 @@ export default function ActiveRides() {
                   )}
                   <Button
                     variant="outline"
-                    className="border-primary text-primary hover:bg-primary hover:text-white"
+                    onClick={() => handleCall(
+                      request.rider.phoneNumber, 
+                      request.rider.firstName && request.rider.lastName 
+                        ? `${request.rider.firstName} ${request.rider.lastName}`
+                        : request.rider.email || 'Rider'
+                    )}
+                    className="border-green-500 text-green-600 hover:bg-green-50"
                   >
                     <Phone className="h-4 w-4 mr-2" />
                     Call

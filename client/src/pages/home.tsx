@@ -1,15 +1,31 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import { Button } from "@/components/ui/button";
 import DriverDashboard from "@/components/driver-dashboard";
 import RiderDashboard from "@/components/rider-dashboard";
 import ProfileMenu from "@/components/profile-menu";
+import PhoneNumberPrompt from "@/components/phone-number-prompt";
+import { useQuery } from "@tanstack/react-query";
 
 type UserRole = 'driver' | 'rider';
 
 export default function Home() {
   const { user, isLoading } = useFirebaseAuth();
   const [userRole, setUserRole] = useState<UserRole>('rider');
+  const [showPhonePrompt, setShowPhonePrompt] = useState(false);
+
+  // Fetch user data to check if phone number is provided
+  const { data: userData } = useQuery({
+    queryKey: ['/api/user/profile'],
+    enabled: !!user,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (userData && !userData.phoneNumber && !showPhonePrompt) {
+      setShowPhonePrompt(true);
+    }
+  }, [userData, showPhonePrompt]);
 
 
 
@@ -34,6 +50,10 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Phone Number Prompt Modal */}
+      {showPhonePrompt && (
+        <PhoneNumberPrompt onComplete={() => setShowPhonePrompt(false)} />
+      )}
       {/* Header */}
       <header className="openride-header sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

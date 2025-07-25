@@ -351,6 +351,15 @@ export class DatabaseStorage implements IStorage {
       },
     };
   }
+
+  async updateUserPhone(userId: string, phoneNumber: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ phoneNumber, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
 }
 
 export const storage = new DatabaseStorage();
