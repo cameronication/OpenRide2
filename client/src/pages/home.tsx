@@ -1,32 +1,34 @@
-import { useState, useEffect } from "react";
-import { useAuth } from "@/hooks/useAuth";
+import { useState } from "react";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DriverDashboard from "@/components/driver-dashboard";
 import RiderDashboard from "@/components/rider-dashboard";
-import { isUnauthorizedError } from "@/lib/authUtils";
+import { logOut } from "@/lib/firebase";
 
 type UserRole = 'driver' | 'rider';
 
 export default function Home() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading } = useFirebaseAuth();
   const { toast } = useToast();
   const [userRole, setUserRole] = useState<UserRole>('rider');
 
-  useEffect(() => {
-    if (!isLoading && !user) {
+  const handleSignOut = async () => {
+    try {
+      await logOut();
       toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
+        title: "Signed Out",
+        description: "You have been successfully signed out",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to sign out",
         variant: "destructive",
       });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
     }
-  }, [user, isLoading, toast]);
+  };
 
   if (isLoading) {
     return (
@@ -86,18 +88,18 @@ export default function Home() {
               <div className="flex items-center space-x-3">
                 <Avatar className="h-8 w-8">
                   <AvatarImage 
-                    src={user.profileImageUrl || undefined} 
-                    alt={`${user.firstName || 'User'}'s profile`}
+                    src={user?.photoURL || undefined} 
+                    alt={`${user?.displayName || 'User'}'s profile`}
                     className="object-cover"
                   />
                   <AvatarFallback>
-                    {user.firstName?.charAt(0) || user.email?.charAt(0) || 'U'}
+                    {user?.displayName?.charAt(0) || user?.email?.charAt(0) || 'U'}
                   </AvatarFallback>
                 </Avatar>
                 
                 <Button
                   variant="ghost"
-                  onClick={() => window.location.href = '/api/logout'}
+                  onClick={handleSignOut}
                   className="text-sm"
                 >
                   Sign Out
