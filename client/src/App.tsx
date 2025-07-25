@@ -7,6 +7,7 @@ import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
+import RideHistoryFull from "@/pages/ride-history-full";
 
 function Router() {
   const { isAuthenticated, isLoading } = useFirebaseAuth();
@@ -18,6 +19,11 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Home} />
+          <Route path="/ride-history" component={() => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const userType = urlParams.get('type') as 'driver' | 'rider' || 'rider';
+            return <RideHistoryFull userType={userType} />;
+          }} />
         </>
       )}
       <Route component={NotFound} />

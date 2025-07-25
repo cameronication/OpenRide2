@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { History, Phone } from "lucide-react";
+import { Link } from "wouter";
 import type { RideRequestWithDetails } from "@shared/schema";
 
 interface RideHistoryProps {
@@ -74,9 +75,11 @@ export default function RideHistory({ userType }: RideHistoryProps) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>Recent Rides</CardTitle>
-          <Button variant="ghost" className="text-primary hover:text-primary/80">
-            View All
-          </Button>
+          <Link href={`/ride-history?type=${userType}`}>
+            <Button variant="ghost" className="text-primary hover:text-primary/80">
+              View All
+            </Button>
+          </Link>
         </div>
       </CardHeader>
       
