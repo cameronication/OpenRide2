@@ -163,26 +163,26 @@ export default function MyRideRequests() {
                 </div>
                 
                 <div className="flex space-x-3">
-                  {(['accepted', 'on_my_way', 'in_progress'].includes(request.status)) ? (
+                  <Button
+                    variant="outline"
+                    className="flex-1 border-primary text-primary hover:bg-primary hover:text-white"
+                    onClick={() => handleCall(request.driver.user.phoneNumber || '', request.driver.user.displayName || request.driver.user.email || 'Driver')}
+                  >
+                    <Phone className="h-4 w-4 mr-2" />
+                    Call Driver
+                  </Button>
+                  
+                  {request.status === 'pending' && (
                     <Button
                       variant="outline"
-                      className="w-full border-primary text-primary hover:bg-primary hover:text-white"
-                      onClick={() => handleCall(request.driver.user.phoneNumber || '', request.driver.user.displayName || request.driver.user.email || 'Driver')}
-                    >
-                      <Phone className="h-4 w-4 mr-2" />
-                      Call Driver
-                    </Button>
-                  ) : request.status === 'pending' ? (
-                    <Button
-                      variant="outline"
-                      className="w-full border-red-300 text-red-600 hover:bg-red-50"
+                      className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
                       onClick={() => handleCancelRequest(request.id)}
                       disabled={cancelRequestMutation.isPending}
                     >
                       <X className="h-4 w-4 mr-2" />
                       Cancel Request
                     </Button>
-                  ) : null}
+                  )}
                 </div>
               </div>
             ))}
