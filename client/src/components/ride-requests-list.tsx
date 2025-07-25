@@ -15,6 +15,7 @@ export default function RideRequestsList() {
   const { data: requests, isLoading } = useQuery({
     queryKey: ['/api/driver/requests'],
     retry: false,
+    refetchInterval: 5000, // Poll every 5 seconds for status updates
   });
 
   const updateStatusMutation = useMutation({
@@ -22,7 +23,9 @@ export default function RideRequestsList() {
       await apiRequest('PATCH', `/api/rides/${requestId}/status`, { status });
     },
     onSuccess: () => {
+      // Invalidate both rider and driver queries for bidirectional updates
       queryClient.invalidateQueries({ queryKey: ['/api/driver/requests'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/rides/my-requests'] });
       toast({
         title: "Success",
         description: "Request status updated successfully!",

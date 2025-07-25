@@ -15,6 +15,7 @@ export default function MyRideRequests() {
   const { data: requests, isLoading } = useQuery({
     queryKey: ['/api/rides/my-requests'],
     retry: false,
+    refetchInterval: 5000, // Poll every 5 seconds for status updates
   });
 
   const cancelRequestMutation = useMutation({
@@ -22,7 +23,9 @@ export default function MyRideRequests() {
       await apiRequest('PATCH', `/api/rides/${requestId}/status`, { status: 'cancelled' });
     },
     onSuccess: () => {
+      // Invalidate both rider and driver queries for bidirectional updates
       queryClient.invalidateQueries({ queryKey: ['/api/rides/my-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/driver/requests'] });
       toast({
         title: "Success",
         description: "Ride request cancelled successfully!",

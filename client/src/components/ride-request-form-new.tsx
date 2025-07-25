@@ -104,7 +104,9 @@ export default function RideRequestForm() {
       });
     },
     onSuccess: () => {
+      // Invalidate both rider and driver queries for bidirectional updates
       queryClient.invalidateQueries({ queryKey: ['/api/rides/my-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/driver/requests'] });
       setSelectedDriverId("");
       setPickupAddress("");
       setDropoffAddress("");
@@ -152,11 +154,9 @@ export default function RideRequestForm() {
   // Auto-check availability when all fields are filled
   useEffect(() => {
     if (selectedDriverId && requestedDate && requestedTime) {
-      const selectedDriver = savedDrivers.find(saved => saved.driverId === selectedDriverId);
-      
-      // If driver is unavailable, don't check availability via API, just show unavailable message
-      if (selectedDriver && !selectedDriver.driver.isManuallyAvailable) {
-        setAvailabilityMessage("Driver is not accepting rides right now");
+      // Use real-time status instead of static driver data
+      if (driverStatus && !driverStatus.isOnline) {
+        setAvailabilityMessage("Driver is currently offline");
         return;
       }
       
@@ -168,7 +168,7 @@ export default function RideRequestForm() {
     } else {
       setAvailabilityMessage("");
     }
-  }, [selectedDriverId, requestedDate, requestedTime, savedDrivers]);
+  }, [selectedDriverId, requestedDate, requestedTime, driverStatus]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -188,7 +188,7 @@ export default function RideRequestForm() {
 
   // Check if form is ready to submit
   const isFormValid = selectedDriverId && pickupAddress && dropoffAddress && requestedDate && requestedTime;
-  const isDriverAvailable = !availabilityMessage && !checkAvailabilityMutation.isPending;
+  const isDriverAvailable = (!availabilityMessage && !checkAvailabilityMutation.isPending) && (driverStatus ? driverStatus.isOnline : true);
   const canSubmit = isFormValid && isDriverAvailable;
 
   // Get today's date for min date input
@@ -252,19 +252,51 @@ export default function RideRequestForm() {
             <Select 
               value={selectedDriverId} 
               onValueChange={(value) => {
-                const selectedDriver = savedDrivers.find(saved => saved.driverId === value);
                 setSelectedDriverId(value);
-                
-                // If driver is unavailable, immediately show unavailable message
-                if (selectedDriver && !selectedDriver.driver.isManuallyAvailable) {
-                  setAvailabilityMessage("Driver is not accepting rides right now");
-                } else {
-                  setAvailabilityMessage("");
-                }
+                setAvailabilityMessage(""); // Clear message, let real-time status handle it
               }}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Choose a driver" />
+                {selectedDriver ? (
+                  <div className="flex items-center gap-2 w-full">
+                    <Avatar className="h-6 w-6">
+                      <AvatarImage 
+                        src={selectedDriver.driver.user.photoUrl || undefined}
+                        className="object-cover"
+                      />
+                      <AvatarFallback className="text-xs">
+                        {selectedDriver.driver.user.displayName?.charAt(0) || 'D'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 text-left">
+                      <span className="font-medium">
+                        {selectedDriver.driver.user.displayName || selectedDriver.driver.user.email || 'Driver'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {driverStatus ? (
+                        driverStatus.isOnline ? (
+                          <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
+                            <Wifi className="h-2 w-2 mr-1" />
+                            Online
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-gray-500 border-gray-200 bg-gray-50">
+                            <WifiOff className="h-2 w-2 mr-1" />
+                            Offline
+                          </Badge>
+                        )
+                      ) : (
+                        <Badge variant="outline" className="text-gray-400 border-gray-200 bg-gray-50">
+                          <WifiOff className="h-2 w-2 mr-1" />
+                          Checking...
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <SelectValue placeholder="Choose a driver" />
+                )}
               </SelectTrigger>
               <SelectContent>
                 {savedDrivers.map((saved) => {
