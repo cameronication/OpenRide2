@@ -2,7 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupFirebaseAuth, verifyFirebaseToken } from "./firebaseAuth";
-import { insertDriverSchema, insertRideRequestSchema } from "@shared/schema";
+import { insertDriverSchema, insertRideRequestSchema, drivers } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -161,6 +163,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check driver availability
+  app.post('/api/drivers/check-availability', verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const { driverId, requestedDate, requestedTime } = req.body;
+      
+      if (!driverId || !requestedDate || !requestedTime) {
+        return res.status(400).json({ message: "Driver ID, date, and time are required" });
+      }
+
+      // Get the driver info by driverId (not the requesting user)
+      const driver = await db.select().from(drivers).where(eq(drivers.id, driverId)).limit(1);
+      if (driver.length === 0) {
+        return res.status(404).json({ message: "Driver not found" });
+      }
+
+      // Check if driver is manually available
+      if (!driver[0].isManuallyAvailable) {
+        return res.json({ 
+          available: false, 
+          reason: "Driver is currently offline" 
+        });
+      }
+
+      // Check if driver has schedule for the requested time
+      const isAvailable = await storage.isDriverAvailableAtTime(driverId, requestedDate, requestedTime);
+      
+      if (!isAvailable) {
+        return res.json({ 
+          available: false, 
+          reason: "Driver is not available at the requested time" 
+        });
+      }
+
+      res.json({ available: true });
+    } catch (error) {
+      console.error("Error checking driver availability:", error);
+      res.status(500).json({ message: "Failed to check driver availability" });
+    }
+  });
+
   // Ride request routes
   app.post('/api/rides/request', verifyFirebaseToken, async (req: any, res) => {
     try {
@@ -170,6 +212,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         riderId: userId,
       });
+
+      // Check if driver is available at the requested time
+      const isAvailable = await storage.isDriverAvailableAtTime(
+        requestData.driverId,
+        requestData.requestedDate,
+        requestData.requestedTime
+      );
+
+      if (!isAvailable) {
+        return res.status(400).json({ 
+          message: "Driver is not available at the requested time. Please check their schedule and try a different time." 
+        });
+      }
+
+      // Check if driver is manually available
+      const driver = await db.select().from(drivers).where(eq(drivers.id, requestData.driverId)).limit(1);
+      if (driver.length === 0) {
+        return res.status(404).json({ message: "Driver not found" });
+      }
+
+      if (!driver[0].isManuallyAvailable) {
+        return res.status(400).json({ 
+          message: "Driver is currently offline" 
+        });
+      }
       
       const rideRequest = await storage.createRideRequest(requestData);
       

@@ -49,6 +49,9 @@ export interface IStorage {
   saveDriver(savedDriver: InsertSavedDriver): Promise<SavedDriver>;
   removeSavedDriver(riderId: string, driverId: string): Promise<void>;
   getSavedDrivers(riderId: string): Promise<SavedDriverWithDetails[]>;
+
+  // Schedule validation
+  isDriverAvailableAtTime(driverId: string, requestedDate: string, requestedTime: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -368,6 +371,59 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId))
       .returning();
     return user;
+  }
+
+  // Driver schedule validation
+  async isDriverAvailableAtTime(driverId: string, requestedDate: string, requestedTime: string): Promise<boolean> {
+    // Parse the requested date to get day of week (0-6, Sunday-Saturday)
+    const date = new Date(requestedDate);
+    const dayOfWeek = date.getDay();
+    
+    // Get driver schedules for the requested day
+    const schedules = await db
+      .select()
+      .from(driverSchedules)
+      .where(and(
+        eq(driverSchedules.driverId, driverId),
+        eq(driverSchedules.dayOfWeek, dayOfWeek),
+        eq(driverSchedules.isActive, true)
+      ));
+    
+    // If no schedules found for this day, driver is not available
+    if (schedules.length === 0) {
+      return false;
+    }
+    
+    // Check if requested time falls within any of the driver's schedule slots
+    for (const schedule of schedules) {
+      if (this.isTimeInRange(requestedTime, schedule.startTime, schedule.endTime)) {
+        return true;
+      }
+    }
+    
+    return false;
+  }
+
+  // Helper function to check if a time falls within a range
+  private isTimeInRange(time: string, startTime: string, endTime: string): boolean {
+    const timeMinutes = this.timeToMinutes(time);
+    const startMinutes = this.timeToMinutes(startTime);
+    const endMinutes = this.timeToMinutes(endTime);
+    
+    // Handle cases where end time is past midnight (e.g., 22:00 to 02:00)
+    if (endMinutes <= startMinutes) {
+      // Time range crosses midnight
+      return timeMinutes >= startMinutes || timeMinutes <= endMinutes;
+    } else {
+      // Normal time range within same day
+      return timeMinutes >= startMinutes && timeMinutes <= endMinutes;
+    }
+  }
+
+  // Helper function to convert HH:MM to minutes since midnight
+  private timeToMinutes(time: string): number {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
   }
 }
 

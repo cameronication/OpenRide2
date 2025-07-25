@@ -48,10 +48,34 @@ export default function RideRequestForm() {
   const [requestedDate, setRequestedDate] = useState("");
   const [requestedTime, setRequestedTime] = useState("");
   const [notes, setNotes] = useState("");
+  const [availabilityMessage, setAvailabilityMessage] = useState("");
 
   // Fetch saved drivers
   const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery<SavedDriverWithDetails[]>({
     queryKey: ["/api/saved-drivers"],
+  });
+
+  // Check driver availability mutation
+  const checkAvailabilityMutation = useMutation({
+    mutationFn: async ({ driverId, requestedDate, requestedTime }: { driverId: string; requestedDate: string; requestedTime: string }) => {
+      const response = await apiRequest('POST', '/api/drivers/check-availability', {
+        driverId,
+        requestedDate,
+        requestedTime,
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      if (!data.available) {
+        setAvailabilityMessage(data.reason);
+      } else {
+        setAvailabilityMessage("");
+      }
+    },
+    onError: (error) => {
+      console.error("Error checking availability:", error);
+      setAvailabilityMessage("Unable to check driver availability");
+    },
   });
 
   const submitRequestMutation = useMutation({
@@ -100,6 +124,19 @@ export default function RideRequestForm() {
     },
   });
 
+  // Check availability when date/time/driver changes
+  const handleDateTimeChange = () => {
+    if (selectedDriverId && requestedDate && requestedTime) {
+      checkAvailabilityMutation.mutate({
+        driverId: selectedDriverId,
+        requestedDate,
+        requestedTime,
+      });
+    } else {
+      setAvailabilityMessage("");
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -108,6 +145,16 @@ export default function RideRequestForm() {
       toast({
         title: "Error",
         description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check if driver is available before submitting
+    if (availabilityMessage) {
+      toast({
+        title: "Driver Unavailable",
+        description: availabilityMessage,
         variant: "destructive",
       });
       return;
@@ -174,7 +221,14 @@ export default function RideRequestForm() {
               <Users className="h-4 w-4" />
               Select Driver *
             </Label>
-            <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
+            <Select 
+              value={selectedDriverId} 
+              onValueChange={(value) => {
+                setSelectedDriverId(value);
+                // Trigger availability check when driver changes
+                setTimeout(() => handleDateTimeChange(), 100);
+              }}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a driver" />
               </SelectTrigger>
@@ -244,7 +298,10 @@ export default function RideRequestForm() {
                 type="date"
                 min={today}
                 value={requestedDate}
-                onChange={(e) => setRequestedDate(e.target.value)}
+                onChange={(e) => {
+                  setRequestedDate(e.target.value);
+                  setTimeout(() => handleDateTimeChange(), 100);
+                }}
                 required
               />
             </div>
@@ -257,11 +314,36 @@ export default function RideRequestForm() {
                 id="time"
                 type="time"
                 value={requestedTime}
-                onChange={(e) => setRequestedTime(e.target.value)}
+                onChange={(e) => {
+                  setRequestedTime(e.target.value);
+                  setTimeout(() => handleDateTimeChange(), 100);
+                }}
                 required
               />
             </div>
           </div>
+
+          {/* Driver Availability Status */}
+          {(selectedDriverId && requestedDate && requestedTime) && (
+            <div className="p-3 rounded-lg border">
+              {checkAvailabilityMutation.isPending ? (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
+                  <span>Checking driver availability...</span>
+                </div>
+              ) : availabilityMessage ? (
+                <div className="flex items-center gap-2 text-red-600">
+                  <span className="font-medium">⚠️ Unavailable:</span>
+                  <span>{availabilityMessage}</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-green-600">
+                  <span className="font-medium">✅ Available:</span>
+                  <span>Driver is available at the requested time</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Notes */}
           <div className="space-y-2">
