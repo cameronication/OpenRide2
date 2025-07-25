@@ -44,6 +44,13 @@ export default function ProfileMenu() {
   const [showAddDriver, setShowAddDriver] = useState(false);
   const [driverCode, setDriverCode] = useState("");
 
+  // Fetch user profile data (including phone number from database)
+  const { data: userProfile } = useQuery({
+    queryKey: ["/api/user/profile"],
+    enabled: !!user,
+    retry: false,
+  });
+
   // Fetch saved drivers
   const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery<SavedDriverWithDetails[]>({
     queryKey: ["/api/saved-drivers"],
@@ -168,6 +175,9 @@ export default function ProfileMenu() {
                 <div className="flex-1">
                   <h3 className="font-medium">{user?.displayName || 'User'}</h3>
                   <p className="text-sm text-muted-foreground">{user?.email}</p>
+                  {userProfile?.phoneNumber && (
+                    <p className="text-sm text-muted-foreground">{userProfile.phoneNumber}</p>
+                  )}
                 </div>
               </div>
             </CardHeader>
