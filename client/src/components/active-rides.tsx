@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { MapPin, Navigation, Copy, Map, Phone, UserCheck } from "lucide-react";
+import { MapPin, Navigation, Copy, Map, Phone, CheckCircle } from "lucide-react";
 import type { RideRequestWithDetails } from "@shared/schema";
 
 export default function ActiveRides() {
@@ -61,11 +61,11 @@ export default function ActiveRides() {
     window.open(`https://maps.google.com/maps?q=${encodedAddress}`, '_blank');
   };
 
-  const handleMarkPickup = (requestId: string) => {
-    updateStatusMutation.mutate({ requestId, status: 'picked_up' });
+  const handleOnMyWay = (requestId: string) => {
+    updateStatusMutation.mutate({ requestId, status: 'in_progress' });
   };
 
-  const handleMarkDropoff = (requestId: string) => {
+  const handleRideComplete = (requestId: string) => {
     updateStatusMutation.mutate({ requestId, status: 'completed' });
   };
 
@@ -101,20 +101,23 @@ export default function ActiveRides() {
   }
 
   const activeRequests = (requests as RideRequestWithDetails[] || []).filter((req: RideRequestWithDetails) => 
-    ['accepted', 'picked_up', 'in_progress'].includes(req.status)
+    ['accepted', 'in_progress'].includes(req.status)
   );
+
+  // Check if driver has an active ride (in_progress)
+  const hasActiveRide = activeRequests.some(req => req.status === 'in_progress');
 
   return (
     <Card className="openride-card">
       <CardHeader>
-        <CardTitle>Active Rides</CardTitle>
+        <CardTitle>Accepted Rides</CardTitle>
       </CardHeader>
       
       <CardContent>
         {activeRequests.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <Navigation className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-            <p>No active rides</p>
+            <p>No accepted rides</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -137,13 +140,14 @@ export default function ActiveRides() {
                         {request.rider.displayName || request.rider.email}
                       </p>
                       <p className="text-sm text-primary font-medium">
-                        {request.status === 'accepted' && 'En Route to Pickup'}
-                        {request.status === 'picked_up' && 'Rider Picked Up'}
-                        {request.status === 'in_progress' && 'In Progress'}
+                        {request.status === 'accepted' && 'Ride Accepted'}
+                        {request.status === 'in_progress' && 'Active Ride - On The Way'}
                       </p>
                     </div>
                   </div>
-                  <Badge className="openride-primary-btn">Active</Badge>
+                  <Badge className={request.status === 'in_progress' ? "openride-accent-btn" : "openride-primary-btn"}>
+                    {request.status === 'in_progress' ? 'Active' : 'Accepted'}
+                  </Badge>
                 </div>
                 
                 <div className="space-y-3 mb-4">
@@ -201,23 +205,25 @@ export default function ActiveRides() {
                   {request.status === 'accepted' && (
                     <Button
                       className="flex-1 openride-secondary-btn"
-                      onClick={() => handleMarkPickup(request.id)}
-                      disabled={updateStatusMutation.isPending}
+                      onClick={() => handleOnMyWay(request.id)}
+                      disabled={updateStatusMutation.isPending || hasActiveRide}
                     >
-                      <UserCheck className="h-4 w-4 mr-2" />
-                      Confirm Pickup
+                      <Navigation className="h-4 w-4 mr-2" />
+                      {updateStatusMutation.isPending ? "Starting..." : hasActiveRide ? "Complete active ride first" : "On My Way"}
                     </Button>
                   )}
-                  {request.status === 'picked_up' && (
+                  
+                  {request.status === 'in_progress' && (
                     <Button
-                      className="flex-1 openride-secondary-btn"
-                      onClick={() => handleMarkDropoff(request.id)}
+                      className="flex-1 openride-primary-btn"
+                      onClick={() => handleRideComplete(request.id)}
                       disabled={updateStatusMutation.isPending}
                     >
-                      <MapPin className="h-4 w-4 mr-2" />
-                      Complete Drop-off
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      {updateStatusMutation.isPending ? "Completing..." : "Ride Complete"}
                     </Button>
                   )}
+                  
                   <Button
                     variant="outline"
                     onClick={() => handleCall(

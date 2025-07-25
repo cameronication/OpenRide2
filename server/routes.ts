@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupFirebaseAuth, verifyFirebaseToken } from "./firebaseAuth";
-import { insertDriverSchema, insertRideRequestSchema, drivers, users, driverSchedules } from "@shared/schema";
+import { insertDriverSchema, insertRideRequestSchema, drivers, users, driverSchedules, rideRequests } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
@@ -350,6 +350,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validStatuses = ['pending', 'accepted', 'declined', 'picked_up', 'in_progress', 'completed', 'cancelled'];
       if (!validStatuses.includes(status)) {
         return res.status(400).json({ message: "Invalid status" });
+      }
+      
+      // Special validation for 'in_progress' status - only one active ride allowed per driver
+      if (status === 'in_progress') {
+        const userId = req.user?.uid;
+        if (!userId) {
+          return res.status(401).json({ message: "User not authenticated" });
+        }
+
+        // Get driver profile
+        const driver = await db.select().from(drivers).where(eq(drivers.userId, userId)).limit(1);
+        if (driver.length === 0) {
+          return res.status(404).json({ message: "Driver profile not found" });
+        }
+
+        // Check if driver already has an active ride (in_progress)
+        const activeRides = await db
+          .select()
+          .from(rideRequests)
+          .where(and(
+            eq(rideRequests.driverId, driver[0].id),
+            eq(rideRequests.status, 'in_progress')
+          ));
+
+        if (activeRides.length > 0) {
+          return res.status(400).json({ 
+            message: "You can only have one active ride at a time. Please complete your current ride first." 
+          });
+        }
       }
       
       const updated = await storage.updateRideRequestStatus(requestId, status);

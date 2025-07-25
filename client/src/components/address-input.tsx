@@ -149,7 +149,10 @@ export default function AddressInput({
             <button
               key={index}
               type="button"
-              onClick={() => handleSuggestionClick(suggestion)}
+              onMouseDown={(e) => {
+                e.preventDefault(); // Prevent input blur which causes double-click
+                handleSuggestionClick(suggestion);
+              }}
               className="w-full text-left p-3 hover:bg-muted border-b last:border-b-0 transition-colors"
             >
               <div className="flex items-start gap-2">

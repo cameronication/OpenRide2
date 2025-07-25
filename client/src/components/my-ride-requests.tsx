@@ -88,7 +88,7 @@ export default function MyRideRequests() {
   }
 
   const activeRequests = (requests as RideRequestWithDetails[] || []).filter((req: RideRequestWithDetails) => 
-    ['pending', 'accepted', 'picked_up', 'in_progress'].includes(req.status)
+    ['pending', 'accepted', 'in_progress'].includes(req.status)
   );
 
   const getStatusBadge = (status: string) => {
@@ -97,10 +97,8 @@ export default function MyRideRequests() {
         return <Badge variant="secondary">Pending</Badge>;
       case 'accepted':
         return <Badge className="openride-accent-btn">Accepted</Badge>;
-      case 'picked_up':
-        return <Badge className="openride-secondary-btn">Picked Up</Badge>;
       case 'in_progress':
-        return <Badge className="openride-primary-btn">In Progress</Badge>;
+        return <Badge className="openride-primary-btn">On Their Way</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
