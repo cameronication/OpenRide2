@@ -141,6 +141,14 @@ export default function RideRequestForm() {
   // Auto-check availability when all fields are filled
   useEffect(() => {
     if (selectedDriverId && requestedDate && requestedTime) {
+      const selectedDriver = savedDrivers.find(saved => saved.driverId === selectedDriverId);
+      
+      // If driver is offline, don't check availability via API, just show offline message
+      if (selectedDriver && !selectedDriver.driver.isManuallyAvailable) {
+        setAvailabilityMessage("Driver is currently offline");
+        return;
+      }
+      
       // Add a delay to avoid too many requests
       const timer = setTimeout(() => {
         handleDateTimeChange();
@@ -149,7 +157,7 @@ export default function RideRequestForm() {
     } else {
       setAvailabilityMessage("");
     }
-  }, [selectedDriverId, requestedDate, requestedTime]);
+  }, [selectedDriverId, requestedDate, requestedTime, savedDrivers]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,9 +241,15 @@ export default function RideRequestForm() {
             <Select 
               value={selectedDriverId} 
               onValueChange={(value) => {
+                const selectedDriver = savedDrivers.find(saved => saved.driverId === value);
                 setSelectedDriverId(value);
-                // Clear availability message when driver changes
-                setAvailabilityMessage("");
+                
+                // If driver is offline, immediately show offline message
+                if (selectedDriver && !selectedDriver.driver.isManuallyAvailable) {
+                  setAvailabilityMessage("Driver is currently offline");
+                } else {
+                  setAvailabilityMessage("");
+                }
               }}
             >
               <SelectTrigger>
@@ -243,8 +257,12 @@ export default function RideRequestForm() {
               </SelectTrigger>
               <SelectContent>
                 {savedDrivers.map((saved) => (
-                  <SelectItem key={saved.driverId} value={saved.driverId}>
-                    <div className="flex items-center gap-2">
+                  <SelectItem 
+                    key={saved.driverId} 
+                    value={saved.driverId}
+                    disabled={!saved.driver.isManuallyAvailable}
+                  >
+                    <div className="flex items-center gap-2 w-full">
                       <Avatar className="h-6 w-6">
                         <AvatarImage 
                           src={saved.driver.user.photoUrl || undefined}
@@ -254,10 +272,19 @@ export default function RideRequestForm() {
                           {saved.driver.user.displayName?.charAt(0) || 'D'}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="flex flex-col">
-                        <span className="font-medium">
-                          {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
-                        </span>
+                      <div className="flex flex-col flex-1">
+                        <div className="flex items-center justify-between w-full">
+                          <span className="font-medium">
+                            {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
+                          </span>
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                            saved.driver.isManuallyAvailable 
+                              ? 'bg-green-100 text-green-700' 
+                              : 'bg-red-100 text-red-700'
+                          }`}>
+                            {saved.driver.isManuallyAvailable ? 'Online' : 'Offline'}
+                          </span>
+                        </div>
                         <span className="text-xs text-muted-foreground">
                           Code: {saved.driver.driverCode}
                         </span>
