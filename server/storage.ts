@@ -194,6 +194,28 @@ export class DatabaseStorage implements IStorage {
       .where(eq(driverSchedules.id, scheduleId));
   }
 
+  async updateDriverSchedules(driverId: string, schedules: any[]): Promise<void> {
+    // Delete existing schedules for this driver
+    await db
+      .delete(driverSchedules)
+      .where(eq(driverSchedules.driverId, driverId));
+
+    // Insert new schedules
+    const scheduleData = schedules.map(schedule => ({
+      driverId,
+      dayOfWeek: schedule.dayOfWeek,
+      startTime: schedule.startTime,
+      endTime: schedule.endTime,
+      isActive: schedule.isActive,
+    }));
+
+    if (scheduleData.length > 0) {
+      await db
+        .insert(driverSchedules)
+        .values(scheduleData);
+    }
+  }
+
   // Ride request operations
   async createRideRequest(request: InsertRideRequest): Promise<RideRequest> {
     const [newRequest] = await db

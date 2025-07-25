@@ -88,6 +88,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/driver/schedules', verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const { schedules } = req.body;
+      
+      if (!schedules || !Array.isArray(schedules)) {
+        return res.status(400).json({ message: "Invalid schedule data" });
+      }
+      
+      const driver = await storage.getDriverByUserId(userId);
+      if (!driver) {
+        return res.status(404).json({ message: "Driver profile not found" });
+      }
+      
+      await storage.updateDriverSchedules(driver.id, schedules);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating schedules:", error);
+      res.status(500).json({ message: "Failed to update schedules" });
+    }
+  });
+
   // Saved drivers routes
   app.get('/api/saved-drivers', verifyFirebaseToken, async (req: any, res) => {
     try {
