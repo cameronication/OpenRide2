@@ -1,0 +1,292 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { logOut } from "@/lib/firebase";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { User2, Car, Trash2, Plus } from "lucide-react";
+
+interface SavedDriverWithDetails {
+  id: string;
+  riderId: string;
+  driverId: string;
+  createdAt: string;
+  driver: {
+    id: string;
+    userId: string;
+    driverCode: string;
+    isManuallyAvailable: boolean;
+    createdAt: string;
+    updatedAt: string;
+    user: {
+      id: string;
+      email: string;
+      displayName: string;
+      photoUrl: string | null;
+      firebaseUid: string | null;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+}
+
+export default function ProfileMenu() {
+  const { user } = useFirebaseAuth();
+  const { toast } = useToast();
+  const [isOpen, setIsOpen] = useState(false);
+  const [showAddDriver, setShowAddDriver] = useState(false);
+  const [driverCode, setDriverCode] = useState("");
+
+  // Fetch saved drivers
+  const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery({
+    queryKey: ["/api/saved-drivers"],
+    enabled: !!user,
+  });
+
+  // Add driver mutation
+  const addDriverMutation = useMutation({
+    mutationFn: async (code: string) => {
+      return apiRequest("POST", "/api/saved-drivers", { driverCode: code });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/saved-drivers"] });
+      setDriverCode("");
+      setShowAddDriver(false);
+      toast({
+        title: "Driver Added",
+        description: "Driver has been added to your list",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Add Driver",
+        description: error.message || "Unable to add driver",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Remove driver mutation
+  const removeDriverMutation = useMutation({
+    mutationFn: async (driverId: string) => {
+      return apiRequest("DELETE", `/api/saved-drivers/${driverId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/saved-drivers"] });
+      toast({
+        title: "Driver Removed",
+        description: "Driver has been removed from your list",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Remove Driver",
+        description: error.message || "Unable to remove driver",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSignOut = async () => {
+    try {
+      await logOut();
+      toast({
+        title: "Signed Out",
+        description: "You have been successfully signed out",
+      });
+      setIsOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to sign out",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleAddDriver = () => {
+    if (!driverCode.trim()) {
+      toast({
+        title: "Missing Driver Code",
+        description: "Please enter a driver code",
+        variant: "destructive",
+      });
+      return;
+    }
+    addDriverMutation.mutate(driverCode.trim());
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" className="h-8 w-8 rounded-full p-0">
+          <Avatar className="h-8 w-8">
+            <AvatarImage 
+              src={user?.photoUrl || undefined} 
+              alt={`${user?.displayName || 'User'}'s profile`}
+              className="object-cover"
+            />
+            <AvatarFallback>
+              {user?.displayName?.charAt(0) || user?.email?.charAt(0) || 'U'}
+            </AvatarFallback>
+          </Avatar>
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <User2 className="h-5 w-5" />
+            Profile
+          </DialogTitle>
+          <DialogDescription>
+            Manage your account and saved drivers
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4">
+          {/* User Info */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-3">
+                <Avatar className="h-12 w-12">
+                  <AvatarImage 
+                    src={user?.photoUrl || undefined} 
+                    alt={`${user?.displayName || 'User'}'s profile`}
+                    className="object-cover"
+                  />
+                  <AvatarFallback className="text-lg">
+                    {user?.displayName?.charAt(0) || user?.email?.charAt(0) || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <h3 className="font-medium">{user?.displayName || 'User'}</h3>
+                  <p className="text-sm text-muted-foreground">{user?.email}</p>
+                </div>
+              </div>
+            </CardHeader>
+          </Card>
+
+          <Separator />
+
+          {/* Saved Drivers */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="font-medium flex items-center gap-2">
+                <Car className="h-4 w-4" />
+                My Drivers
+              </h4>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAddDriver(true)}
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add Driver
+              </Button>
+            </div>
+
+            {loadingSavedDrivers ? (
+              <p className="text-sm text-muted-foreground">Loading drivers...</p>
+            ) : savedDrivers.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No drivers added yet</p>
+            ) : (
+              <div className="space-y-2">
+                {savedDrivers.map((saved: SavedDriverWithDetails) => (
+                  <div key={saved.id} className="flex items-center justify-between p-2 border rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage 
+                          src={saved.driver.user.photoUrl || undefined}
+                          className="object-cover"
+                        />
+                        <AvatarFallback className="text-xs">
+                          {saved.driver.user.displayName?.charAt(0) || 'D'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="text-sm font-medium">
+                          {saved.driver.user.displayName || 'Driver'}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Code: {saved.driver.driverCode}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeDriverMutation.mutate(saved.driverId)}
+                      disabled={removeDriverMutation.isPending}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Add Driver Dialog */}
+          {showAddDriver && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg">Add New Driver</CardTitle>
+                <CardDescription>
+                  Enter the driver's 8-character code to add them to your list
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="driver-code">Driver Code</Label>
+                  <Input
+                    id="driver-code"
+                    placeholder="Enter 8-character code"
+                    value={driverCode}
+                    onChange={(e) => setDriverCode(e.target.value.toUpperCase())}
+                    maxLength={8}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleAddDriver}
+                    disabled={addDriverMutation.isPending}
+                    className="flex-1"
+                  >
+                    {addDriverMutation.isPending ? "Adding..." : "Add Driver"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setShowAddDriver(false);
+                      setDriverCode("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <Separator />
+
+          {/* Sign Out */}
+          <Button
+            variant="outline"
+            onClick={handleSignOut}
+            className="w-full"
+          >
+            Sign Out
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

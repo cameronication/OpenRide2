@@ -56,6 +56,17 @@ export const driverSchedules = pgTable("driver_schedules", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Saved drivers for riders
+export const savedDrivers = pgTable("saved_drivers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  riderId: varchar("rider_id").notNull().references(() => users.id),
+  driverId: varchar("driver_id").notNull().references(() => drivers.id),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  // Ensure a rider can't save the same driver twice
+  index("unique_rider_driver").on(table.riderId, table.driverId),
+]);
+
 // Ride requests
 export const rideRequests = pgTable("ride_requests", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -79,6 +90,18 @@ export const userRelations = relations(users, ({ one, many }) => ({
   }),
   rideRequestsAsRider: many(rideRequests, {
     relationName: "riderRequests"
+  }),
+  savedDrivers: many(savedDrivers),
+}));
+
+export const savedDriverRelations = relations(savedDrivers, ({ one }) => ({
+  rider: one(users, {
+    fields: [savedDrivers.riderId],
+    references: [users.id],
+  }),
+  driver: one(drivers, {
+    fields: [savedDrivers.driverId],
+    references: [drivers.id],
   }),
 }));
 
@@ -128,6 +151,11 @@ export const insertRideRequestSchema = createInsertSchema(rideRequests).omit({
   updatedAt: true,
 });
 
+export const insertSavedDriverSchema = createInsertSchema(savedDrivers).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -137,10 +165,15 @@ export type DriverSchedule = typeof driverSchedules.$inferSelect;
 export type InsertDriverSchedule = z.infer<typeof insertDriverScheduleSchema>;
 export type RideRequest = typeof rideRequests.$inferSelect;
 export type InsertRideRequest = z.infer<typeof insertRideRequestSchema>;
+export type SavedDriver = typeof savedDrivers.$inferSelect;
+export type InsertSavedDriver = z.infer<typeof insertSavedDriverSchema>;
 
 // Extended types for API responses
 export type DriverWithUser = Driver & { user: User };
 export type RideRequestWithDetails = RideRequest & { 
   rider: User; 
+  driver: DriverWithUser;
+};
+export type SavedDriverWithDetails = SavedDriver & {
   driver: DriverWithUser;
 };

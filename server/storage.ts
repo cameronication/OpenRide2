@@ -3,6 +3,7 @@ import {
   drivers,
   driverSchedules,
   rideRequests,
+  savedDrivers,
   type User,
   type UpsertUser,
   type Driver,
@@ -11,8 +12,11 @@ import {
   type InsertDriverSchedule,
   type RideRequest,
   type InsertRideRequest,
+  type SavedDriver,
+  type InsertSavedDriver,
   type DriverWithUser,
   type RideRequestWithDetails,
+  type SavedDriverWithDetails,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, or } from "drizzle-orm";
@@ -40,6 +44,11 @@ export interface IStorage {
   getRideRequestsByRiderId(riderId: string): Promise<RideRequestWithDetails[]>;
   updateRideRequestStatus(requestId: string, status: string): Promise<RideRequest>;
   getRideRequest(requestId: string): Promise<RideRequestWithDetails | undefined>;
+
+  // Saved driver operations
+  saveDriver(savedDriver: InsertSavedDriver): Promise<SavedDriver>;
+  removeSavedDriver(riderId: string, driverId: string): Promise<void>;
+  getSavedDrivers(riderId: string): Promise<SavedDriverWithDetails[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -192,43 +201,82 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRideRequestsByDriverId(driverId: string): Promise<RideRequestWithDetails[]> {
-    const result = await db
-      .select()
+    // First get the requests with rider info
+    const requests = await db
+      .select({
+        rideRequest: rideRequests,
+        rider: users,
+      })
       .from(rideRequests)
       .innerJoin(users, eq(rideRequests.riderId, users.id))
-      .innerJoin(drivers, eq(rideRequests.driverId, drivers.id))
-      .innerJoin(users as any, eq(drivers.userId, users.id))
       .where(eq(rideRequests.driverId, driverId))
       .orderBy(desc(rideRequests.createdAt));
 
-    return result.map(row => ({
-      ...row.ride_requests,
-      rider: row.users,
-      driver: {
-        ...row.drivers,
-        user: row.users,
-      },
+    // Then get driver info separately
+    const driverInfo = await db
+      .select({
+        driver: drivers,
+        user: users,
+      })
+      .from(drivers)
+      .innerJoin(users, eq(drivers.userId, users.id))
+      .where(eq(drivers.id, driverId))
+      .limit(1);
+
+    const driverWithUser = driverInfo[0] ? {
+      ...driverInfo[0].driver,
+      user: driverInfo[0].user,
+    } : null;
+
+    return requests.map(row => ({
+      ...row.rideRequest,
+      rider: row.rider,
+      driver: driverWithUser,
     }));
   }
 
   async getRideRequestsByRiderId(riderId: string): Promise<RideRequestWithDetails[]> {
-    const result = await db
-      .select()
+    // Get requests with driver info
+    const requests = await db
+      .select({
+        rideRequest: rideRequests,
+        driver: drivers,
+      })
       .from(rideRequests)
-      .innerJoin(users, eq(rideRequests.riderId, users.id))
       .innerJoin(drivers, eq(rideRequests.driverId, drivers.id))
-      .innerJoin(users as any, eq(drivers.userId, users.id))
       .where(eq(rideRequests.riderId, riderId))
       .orderBy(desc(rideRequests.createdAt));
 
-    return result.map(row => ({
-      ...row.ride_requests,
-      rider: row.users,
-      driver: {
-        ...row.drivers,
-        user: row.users,
-      },
-    }));
+    // Get rider and driver user info separately
+    const riderInfo = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, riderId))
+      .limit(1);
+
+    const rider = riderInfo[0];
+
+    // Get driver user info for each request
+    const results = await Promise.all(
+      requests.map(async (row) => {
+        const driverUserInfo = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, row.driver.userId))
+          .limit(1);
+
+        return {
+          ...row.rideRequest,
+          rider,
+          driver: {
+            ...row.driver,
+            user: driverUserInfo[0],
+          },
+        };
+      })
+    );
+
+    return results;
   }
 
   async updateRideRequestStatus(requestId: string, status: string): Promise<RideRequest> {
@@ -241,6 +289,45 @@ export class DatabaseStorage implements IStorage {
       .where(eq(rideRequests.id, requestId))
       .returning();
     return updated;
+  }
+
+  // Saved driver operations
+  async saveDriver(savedDriver: InsertSavedDriver): Promise<SavedDriver> {
+    const [newSaved] = await db
+      .insert(savedDrivers)
+      .values(savedDriver)
+      .returning();
+    return newSaved;
+  }
+
+  async removeSavedDriver(riderId: string, driverId: string): Promise<void> {
+    await db
+      .delete(savedDrivers)
+      .where(and(
+        eq(savedDrivers.riderId, riderId),
+        eq(savedDrivers.driverId, driverId)
+      ));
+  }
+
+  async getSavedDrivers(riderId: string): Promise<SavedDriverWithDetails[]> {
+    const results = await db
+      .select({
+        savedDriver: savedDrivers,
+        driver: drivers,
+        user: users,
+      })
+      .from(savedDrivers)
+      .innerJoin(drivers, eq(savedDrivers.driverId, drivers.id))
+      .innerJoin(users, eq(drivers.userId, users.id))
+      .where(eq(savedDrivers.riderId, riderId));
+
+    return results.map(row => ({
+      ...row.savedDriver,
+      driver: {
+        ...row.driver,
+        user: row.user,
+      },
+    }));
   }
 
   async getRideRequest(requestId: string): Promise<RideRequestWithDetails | undefined> {

@@ -86,6 +86,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Saved drivers routes
+  app.get('/api/saved-drivers', verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const savedDrivers = await storage.getSavedDrivers(req.user.uid);
+      res.json(savedDrivers);
+    } catch (error) {
+      console.error("Error fetching saved drivers:", error);
+      res.status(500).json({ message: "Failed to fetch saved drivers" });
+    }
+  });
+
+  app.post('/api/saved-drivers', verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const { driverCode } = req.body;
+      
+      if (!driverCode) {
+        return res.status(400).json({ message: "Driver code is required" });
+      }
+
+      // Find driver by code
+      const driver = await storage.getDriverByCode(driverCode);
+      if (!driver) {
+        return res.status(404).json({ message: "Driver not found with this code" });
+      }
+
+      // Check if already saved
+      const existingSaved = await storage.getSavedDrivers(req.user.uid);
+      const alreadySaved = existingSaved.some(saved => saved.driver.id === driver.id);
+      
+      if (alreadySaved) {
+        return res.status(400).json({ message: "Driver already added to your list" });
+      }
+
+      const savedDriver = await storage.saveDriver({
+        riderId: req.user.uid,
+        driverId: driver.id,
+      });
+      
+      res.json(savedDriver);
+    } catch (error) {
+      console.error("Error saving driver:", error);
+      res.status(500).json({ message: "Failed to save driver" });
+    }
+  });
+
+  app.delete('/api/saved-drivers/:driverId', verifyFirebaseToken, async (req: any, res) => {
+    try {
+      await storage.removeSavedDriver(req.user.uid, req.params.driverId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error removing saved driver:", error);
+      res.status(500).json({ message: "Failed to remove saved driver" });
+    }
+  });
+
   app.get('/api/driver/requests', verifyFirebaseToken, async (req: any, res) => {
     try {
       const userId = req.user.uid;
@@ -108,23 +163,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.uid;
       
-      const validationSchema = insertRideRequestSchema.extend({
-        driverCode: z.string(),
-      }).omit({ driverId: true });
-      
-      const { driverCode, ...requestData } = validationSchema.parse(req.body);
-      
-      // Find driver by code
-      const driver = await storage.getDriverByCode(driverCode);
-      if (!driver) {
-        return res.status(404).json({ message: "Invalid driver code" });
-      }
-      
-      const rideRequest = await storage.createRideRequest({
-        ...requestData,
+      const requestData = insertRideRequestSchema.parse({
+        ...req.body,
         riderId: userId,
-        driverId: driver.id,
       });
+      
+      const rideRequest = await storage.createRideRequest(requestData);
       
       res.json(rideRequest);
     } catch (error) {

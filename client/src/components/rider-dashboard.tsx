@@ -1,4 +1,4 @@
-import RideRequestForm from "./ride-request-form";
+import RideRequestForm from "./ride-request-form-new";
 import MyRideRequests from "./my-ride-requests";
 import RideHistory from "./ride-history";
 

@@ -1,34 +1,17 @@
 import { useState } from "react";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DriverDashboard from "@/components/driver-dashboard";
 import RiderDashboard from "@/components/rider-dashboard";
-import { logOut } from "@/lib/firebase";
+import ProfileMenu from "@/components/profile-menu";
 
 type UserRole = 'driver' | 'rider';
 
 export default function Home() {
   const { user, isLoading } = useFirebaseAuth();
-  const { toast } = useToast();
   const [userRole, setUserRole] = useState<UserRole>('rider');
 
-  const handleSignOut = async () => {
-    try {
-      await logOut();
-      toast({
-        title: "Signed Out",
-        description: "You have been successfully signed out",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to sign out",
-        variant: "destructive",
-      });
-    }
-  };
+
 
   if (isLoading) {
     return (
@@ -85,26 +68,7 @@ export default function Home() {
               </div>
               
               {/* User Profile */}
-              <div className="flex items-center space-x-3">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage 
-                    src={user?.photoUrl || undefined} 
-                    alt={`${user?.displayName || 'User'}'s profile`}
-                    className="object-cover"
-                  />
-                  <AvatarFallback>
-                    {user?.displayName?.charAt(0) || user?.email?.charAt(0) || 'U'}
-                  </AvatarFallback>
-                </Avatar>
-                
-                <Button
-                  variant="ghost"
-                  onClick={handleSignOut}
-                  className="text-sm"
-                >
-                  Sign Out
-                </Button>
-              </div>
+              <ProfileMenu />
             </div>
           </div>
         </div>
