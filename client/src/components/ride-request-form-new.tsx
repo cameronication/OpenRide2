@@ -10,7 +10,9 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { CalendarDays, Clock, MapPin, Users, Send } from "lucide-react";
+import { CalendarDays, Clock, Users, Send } from "lucide-react";
+import AddressInput from "@/components/address-input";
+import DistanceCalculator from "@/components/distance-calculator";
 
 interface SavedDriverWithDetails {
   id: string;
@@ -41,6 +43,8 @@ export default function RideRequestForm() {
   const [selectedDriverId, setSelectedDriverId] = useState("");
   const [pickupAddress, setPickupAddress] = useState("");
   const [dropoffAddress, setDropoffAddress] = useState("");
+  const [pickupCoordinates, setPickupCoordinates] = useState<[number, number] | null>(null);
+  const [dropoffCoordinates, setDropoffCoordinates] = useState<[number, number] | null>(null);
   const [requestedDate, setRequestedDate] = useState("");
   const [requestedTime, setRequestedTime] = useState("");
   const [notes, setNotes] = useState("");
@@ -66,6 +70,8 @@ export default function RideRequestForm() {
       setSelectedDriverId("");
       setPickupAddress("");
       setDropoffAddress("");
+      setPickupCoordinates(null);
+      setDropoffCoordinates(null);
       setRequestedDate("");
       setRequestedTime("");
       setNotes("");
@@ -201,34 +207,30 @@ export default function RideRequestForm() {
           </div>
 
           {/* Pickup Address */}
-          <div className="space-y-2">
-            <Label htmlFor="pickup" className="flex items-center gap-2">
-              <MapPin className="h-4 w-4" />
-              Pickup Address *
-            </Label>
-            <Input
-              id="pickup"
-              placeholder="Enter pickup location"
-              value={pickupAddress}
-              onChange={(e) => setPickupAddress(e.target.value)}
-              required
-            />
-          </div>
+          <AddressInput
+            label="Pickup Address"
+            placeholder="Enter pickup location"
+            value={pickupAddress}
+            onChange={setPickupAddress}
+            onCoordinatesChange={setPickupCoordinates}
+            required
+          />
 
           {/* Dropoff Address */}
-          <div className="space-y-2">
-            <Label htmlFor="dropoff" className="flex items-center gap-2">
-              <MapPin className="h-4 w-4" />
-              Dropoff Address *
-            </Label>
-            <Input
-              id="dropoff"
-              placeholder="Enter destination"
-              value={dropoffAddress}
-              onChange={(e) => setDropoffAddress(e.target.value)}
-              required
-            />
-          </div>
+          <AddressInput
+            label="Dropoff Address"
+            placeholder="Enter destination"
+            value={dropoffAddress}
+            onChange={setDropoffAddress}
+            onCoordinatesChange={setDropoffCoordinates}
+            required
+          />
+
+          {/* Distance Calculator */}
+          <DistanceCalculator
+            pickupCoordinates={pickupCoordinates}
+            dropoffCoordinates={dropoffCoordinates}
+          />
 
           {/* Date and Time */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

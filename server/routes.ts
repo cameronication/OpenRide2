@@ -225,6 +225,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Geocoding and routing routes
+  app.get('/api/geocode/search', async (req, res) => {
+    try {
+      const { q } = req.query;
+      
+      if (!q || typeof q !== 'string') {
+        return res.status(400).json({ message: "Query parameter 'q' is required" });
+      }
+
+      const response = await fetch(
+        `https://api.openrouteservice.org/geocode/search?api_key=${process.env.OPENROUTESERVICE_API_KEY}&text=${encodeURIComponent(q)}&size=5`,
+        {
+          headers: {
+            'Accept': 'application/json',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`OpenRouteService API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      console.error("Error in geocode search:", error);
+      res.status(500).json({ message: "Failed to search addresses" });
+    }
+  });
+
+  app.post('/api/geocode/route', async (req, res) => {
+    try {
+      const { start, end } = req.body;
+      
+      if (!start || !end || !Array.isArray(start) || !Array.isArray(end)) {
+        return res.status(400).json({ message: "Start and end coordinates are required" });
+      }
+
+      const response = await fetch(
+        `https://api.openrouteservice.org/v2/directions/driving-car?api_key=${process.env.OPENROUTESERVICE_API_KEY}`,
+        {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            coordinates: [start, end],
+            format: 'geojson',
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`OpenRouteService API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      console.error("Error calculating route:", error);
+      res.status(500).json({ message: "Failed to calculate route" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
