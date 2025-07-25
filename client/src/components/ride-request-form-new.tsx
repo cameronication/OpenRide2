@@ -143,9 +143,9 @@ export default function RideRequestForm() {
     if (selectedDriverId && requestedDate && requestedTime) {
       const selectedDriver = savedDrivers.find(saved => saved.driverId === selectedDriverId);
       
-      // If driver is offline, don't check availability via API, just show offline message
+      // If driver is unavailable, don't check availability via API, just show unavailable message
       if (selectedDriver && !selectedDriver.driver.isManuallyAvailable) {
-        setAvailabilityMessage("Driver is currently offline");
+        setAvailabilityMessage("Driver is not accepting rides right now");
         return;
       }
       
@@ -244,9 +244,9 @@ export default function RideRequestForm() {
                 const selectedDriver = savedDrivers.find(saved => saved.driverId === value);
                 setSelectedDriverId(value);
                 
-                // If driver is offline, immediately show offline message
+                // If driver is unavailable, immediately show unavailable message
                 if (selectedDriver && !selectedDriver.driver.isManuallyAvailable) {
-                  setAvailabilityMessage("Driver is currently offline");
+                  setAvailabilityMessage("Driver is not accepting rides right now");
                 } else {
                   setAvailabilityMessage("");
                 }
@@ -282,7 +282,7 @@ export default function RideRequestForm() {
                               ? 'bg-green-100 text-green-700' 
                               : 'bg-red-100 text-red-700'
                           }`}>
-                            {saved.driver.isManuallyAvailable ? 'Online' : 'Offline'}
+                            {saved.driver.isManuallyAvailable ? 'Available' : 'Unavailable'}
                           </span>
                         </div>
                         <span className="text-xs text-muted-foreground">

@@ -182,7 +182,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!driver[0].isManuallyAvailable) {
         return res.json({ 
           available: false, 
-          reason: "Driver is currently offline" 
+          reason: "Driver is not accepting rides right now" 
         });
       }
 
