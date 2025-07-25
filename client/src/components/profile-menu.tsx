@@ -58,6 +58,8 @@ export default function ProfileMenu() {
   const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery<SavedDriverWithDetails[]>({
     queryKey: ["/api/saved-drivers"],
     enabled: !!user,
+    staleTime: 0, // Always fetch fresh data
+    cacheTime: 0, // Don't cache the data
   });
 
   // Update user profile mutation

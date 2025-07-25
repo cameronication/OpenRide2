@@ -89,7 +89,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Saved drivers routes
   app.get('/api/saved-drivers', verifyFirebaseToken, async (req: any, res) => {
     try {
-      const savedDrivers = await storage.getSavedDrivers(req.user.uid);
+      const userId = req.user.uid;
+      console.log(`Fetching saved drivers for user: ${userId}`);
+      const savedDrivers = await storage.getSavedDrivers(userId);
+      console.log(`Found ${savedDrivers.length} saved drivers for user ${userId}`);
       res.json(savedDrivers);
     } catch (error) {
       console.error("Error fetching saved drivers:", error);
