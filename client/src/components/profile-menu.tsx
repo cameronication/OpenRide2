@@ -45,7 +45,7 @@ export default function ProfileMenu() {
   const [driverCode, setDriverCode] = useState("");
 
   // Fetch saved drivers
-  const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery({
+  const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery<SavedDriverWithDetails[]>({
     queryKey: ["/api/saved-drivers"],
     enabled: !!user,
   });
@@ -129,7 +129,7 @@ export default function ProfileMenu() {
         <Button variant="ghost" className="h-8 w-8 rounded-full p-0">
           <Avatar className="h-8 w-8">
             <AvatarImage 
-              src={user?.photoUrl || undefined} 
+              src={user?.photoURL || undefined} 
               alt={`${user?.displayName || 'User'}'s profile`}
               className="object-cover"
             />
@@ -157,7 +157,7 @@ export default function ProfileMenu() {
               <div className="flex items-center gap-3">
                 <Avatar className="h-12 w-12">
                   <AvatarImage 
-                    src={user?.photoUrl || undefined} 
+                    src={user?.photoURL || undefined} 
                     alt={`${user?.displayName || 'User'}'s profile`}
                     className="object-cover"
                   />
@@ -212,7 +212,7 @@ export default function ProfileMenu() {
                       </Avatar>
                       <div>
                         <p className="text-sm font-medium">
-                          {saved.driver.user.displayName || 'Driver'}
+                          {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           Code: {saved.driver.driverCode}

@@ -193,7 +193,7 @@ export default function RideRequestForm() {
                       </Avatar>
                       <div className="flex flex-col">
                         <span className="font-medium">
-                          {saved.driver.user.displayName || 'Driver'}
+                          {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
                         </span>
                         <span className="text-xs text-muted-foreground">
                           Code: {saved.driver.driverCode}

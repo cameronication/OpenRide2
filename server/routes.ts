@@ -113,7 +113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check if already saved
       const existingSaved = await storage.getSavedDrivers(req.user.uid);
-      const alreadySaved = existingSaved.some(saved => saved.driver.id === driver.id);
+      const alreadySaved = existingSaved.some(saved => saved.driverId === driver.id);
       
       if (alreadySaved) {
         return res.status(400).json({ message: "Driver already added to your list" });
