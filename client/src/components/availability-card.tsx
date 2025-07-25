@@ -79,6 +79,7 @@ export default function AvailabilityCard() {
       // Invalidate all related queries to trigger updates
       queryClient.invalidateQueries({ queryKey: ['/api/driver/profile'] });
       queryClient.invalidateQueries({ queryKey: ['/api/drivers/'] }); // This will invalidate all driver status queries
+      queryClient.invalidateQueries({ queryKey: ['/api/saved-drivers'] }); // Update saved drivers for riders
       toast({
         title: "Success",
         description: "Availability updated successfully!",

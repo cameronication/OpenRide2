@@ -50,9 +50,10 @@ export default function RideRequestForm() {
   const [notes, setNotes] = useState("");
   const [availabilityMessage, setAvailabilityMessage] = useState("");
 
-  // Fetch saved drivers
+  // Fetch saved drivers with auto-refresh for real-time status updates
   const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery<SavedDriverWithDetails[]>({
     queryKey: ["/api/saved-drivers"],
+    refetchInterval: 5000, // Refresh every 5 seconds to get updated driver availability
   });
 
   // Get selected driver details
