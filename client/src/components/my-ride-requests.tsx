@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { MapPin, Navigation, Phone, Map, X } from "lucide-react";
+import { MapPin, Navigation, Phone, X } from "lucide-react";
 import type { RideRequestWithDetails } from "@shared/schema";
 
 export default function MyRideRequests() {
@@ -52,12 +52,24 @@ export default function MyRideRequests() {
     cancelRequestMutation.mutate(requestId);
   };
 
-  const handleTrackRide = (request: RideRequestWithDetails) => {
+  const handleCall = (phoneNumber: string, userName: string) => {
+    if (!phoneNumber) {
+      toast({
+        title: "No Phone Number",
+        description: "This user hasn't provided a phone number",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    window.location.href = `tel:${phoneNumber}`;
     toast({
-      title: "Track Ride",
-      description: "Opening ride tracking...",
+      title: "Calling...",
+      description: `Calling ${userName}`,
     });
   };
+
+
 
   if (isLoading) {
     return (
@@ -162,22 +174,14 @@ export default function MyRideRequests() {
                 
                 <div className="flex space-x-3">
                   {(request.status === 'accepted' || request.status === 'picked_up' || request.status === 'in_progress') ? (
-                    <>
-                      <Button
-                        className="flex-1 openride-primary-btn"
-                        onClick={() => handleTrackRide(request)}
-                      >
-                        <Map className="h-4 w-4 mr-2" />
-                        Track Ride
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="border-primary text-primary hover:bg-primary hover:text-white"
-                      >
-                        <Phone className="h-4 w-4 mr-2" />
-                        Call Driver
-                      </Button>
-                    </>
+                    <Button
+                      variant="outline"
+                      className="w-full border-primary text-primary hover:bg-primary hover:text-white"
+                      onClick={() => handleCall(request.driver.user.phoneNumber || '', request.driver.user.displayName || request.driver.user.email || 'Driver')}
+                    >
+                      <Phone className="h-4 w-4 mr-2" />
+                      Call Driver
+                    </Button>
                   ) : request.status === 'pending' ? (
                     <Button
                       variant="outline"
