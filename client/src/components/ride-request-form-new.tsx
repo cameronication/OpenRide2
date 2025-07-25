@@ -297,28 +297,22 @@ export default function RideRequestForm() {
           </div>
 
           {/* Pickup Address */}
-          <div className="space-y-2">
-            <Label htmlFor="pickup">Pickup Address *</Label>
-            <Input
-              id="pickup"
-              placeholder="Enter pickup location"
-              value={pickupAddress}
-              onChange={(e) => setPickupAddress(e.target.value)}
-              required
-            />
-          </div>
+          <AddressInput
+            label="Pickup Address"
+            placeholder="Enter pickup location"
+            value={pickupAddress}
+            onChange={setPickupAddress}
+            required
+          />
 
           {/* Dropoff Address */}
-          <div className="space-y-2">
-            <Label htmlFor="dropoff">Dropoff Address *</Label>
-            <Input
-              id="dropoff"
-              placeholder="Enter destination"
-              value={dropoffAddress}
-              onChange={(e) => setDropoffAddress(e.target.value)}
-              required
-            />
-          </div>
+          <AddressInput
+            label="Dropoff Address"
+            placeholder="Enter destination"
+            value={dropoffAddress}
+            onChange={setDropoffAddress}
+            required
+          />
 
           {/* Date and Time */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

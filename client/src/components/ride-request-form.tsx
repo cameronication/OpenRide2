@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Send, MapPin } from "lucide-react";
+import AddressInput from "@/components/address-input";
 
 export default function RideRequestForm() {
   const { toast } = useToast();
@@ -103,61 +104,22 @@ export default function RideRequestForm() {
           </div>
           
           {/* Pickup Location */}
-          <div>
-            <Label htmlFor="pickupLocation">Pickup Location *</Label>
-            <div className="relative mt-2">
-              <Input
-                id="pickupLocation"
-                type="text"
-                placeholder="Enter pickup address"
-                value={formData.pickupAddress}
-                onChange={(e) => handleInputChange('pickupAddress', e.target.value)}
-                className="pr-10"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-0 top-0 h-full px-3"
-                onClick={() => {
-                  if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                      (position) => {
-                        const { latitude, longitude } = position.coords;
-                        handleInputChange('pickupAddress', `${latitude}, ${longitude}`);
-                        toast({
-                          title: "Location obtained",
-                          description: "Using your current location",
-                        });
-                      },
-                      () => {
-                        toast({
-                          title: "Error",
-                          description: "Unable to get your location",
-                          variant: "destructive",
-                        });
-                      }
-                    );
-                  }
-                }}
-              >
-                <MapPin className="h-4 w-4 text-gray-400" />
-              </Button>
-            </div>
-          </div>
+          <AddressInput
+            label="Pickup Location"
+            placeholder="Enter pickup address"
+            value={formData.pickupAddress}
+            onChange={(value) => handleInputChange('pickupAddress', value)}
+            required
+          />
           
           {/* Drop-off Location */}
-          <div>
-            <Label htmlFor="dropoffLocation">Drop-off Location *</Label>
-            <Input
-              id="dropoffLocation"
-              type="text"
-              placeholder="Enter destination address"
-              value={formData.dropoffAddress}
-              onChange={(e) => handleInputChange('dropoffAddress', e.target.value)}
-              className="mt-2"
-            />
-          </div>
+          <AddressInput
+            label="Drop-off Location"
+            placeholder="Enter destination address"
+            value={formData.dropoffAddress}
+            onChange={(value) => handleInputChange('dropoffAddress', value)}
+            required
+          />
           
           {/* Date and Time */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

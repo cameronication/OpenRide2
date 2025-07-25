@@ -62,6 +62,7 @@ Preferred communication style: Simple, everyday language.
 - **Smart Submit Button**: Disabled when driver unavailable with descriptive text
 - **Bidirectional Communication**: Drivers see incoming requests, riders track their requests
 - **History Tracking**: Complete ride history for both parties
+- **Address Validation**: Integrated geocoding ensures all addresses are validated location names, not emails or IDs
 
 ## Data Flow
 
@@ -98,6 +99,11 @@ Preferred communication style: Simple, everyday language.
 - **Replit Auth**: OAuth 2.0/OpenID Connect provider
 - **Session Store**: PostgreSQL-backed session persistence
 - **Security**: Secure cookies with domain restrictions
+
+### Geocoding
+- **OpenRouteService**: Address validation and geocoding API
+- **Real-time Validation**: Live address suggestions and coordinate capture
+- **Data Quality**: Ensures all addresses are proper location names, not user input errors
 
 ### UI Framework
 - **shadcn/ui**: Pre-built accessible components
