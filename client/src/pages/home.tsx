@@ -88,7 +88,7 @@ export default function Home() {
               <div className="flex items-center space-x-3">
                 <Avatar className="h-8 w-8">
                   <AvatarImage 
-                    src={user?.photoURL || undefined} 
+                    src={user?.photoUrl || undefined} 
                     alt={`${user?.displayName || 'User'}'s profile`}
                     className="object-cover"
                   />

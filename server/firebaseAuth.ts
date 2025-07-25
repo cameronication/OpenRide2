@@ -24,7 +24,7 @@ export const verifyFirebaseToken: RequestHandler = async (req: any, res, next) =
       uid: decodedToken.uid,
       email: decodedToken.email,
       displayName: decodedToken.name,
-      profileImageUrl: decodedToken.picture,
+      photoUrl: decodedToken.picture,
     };
 
     // Ensure user exists in database
@@ -32,7 +32,8 @@ export const verifyFirebaseToken: RequestHandler = async (req: any, res, next) =
       id: decodedToken.uid,
       email: decodedToken.email || null,
       displayName: decodedToken.name || null,
-      profileImageUrl: decodedToken.picture || null,
+      photoUrl: decodedToken.picture || null,
+      firebaseUid: decodedToken.uid,
     });
 
     next();

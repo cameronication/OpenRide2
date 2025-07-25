@@ -29,7 +29,8 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().notNull(), // Firebase UID
   email: varchar("email").unique(),
   displayName: varchar("display_name"),
-  profileImageUrl: varchar("profile_image_url"),
+  photoUrl: varchar("photo_url"),
+  firebaseUid: varchar("firebase_uid"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
