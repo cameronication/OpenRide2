@@ -11,7 +11,7 @@ import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import { logOut } from "@/lib/firebase";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { User2, Car, Trash2, Plus } from "lucide-react";
+import { User2, Car, Trash2, Plus, LogOut, Phone, Edit2, Save, X } from "lucide-react";
 
 interface SavedDriverWithDetails {
   id: string;
@@ -43,6 +43,9 @@ export default function ProfileMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [showAddDriver, setShowAddDriver] = useState(false);
   const [driverCode, setDriverCode] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
 
   // Fetch user profile data (including phone number from database)
   const { data: userProfile } = useQuery({
@@ -55,6 +58,35 @@ export default function ProfileMenu() {
   const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery<SavedDriverWithDetails[]>({
     queryKey: ["/api/saved-drivers"],
     enabled: !!user,
+  });
+
+  // Update user profile mutation
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: { displayName?: string; phoneNumber?: string }) => {
+      const requests = [];
+      if (data.displayName !== undefined) {
+        requests.push(apiRequest("PATCH", "/api/user/name", { displayName: data.displayName }));
+      }
+      if (data.phoneNumber !== undefined) {
+        requests.push(apiRequest("PATCH", "/api/user/phone", { phoneNumber: data.phoneNumber }));
+      }
+      return Promise.all(requests);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user/profile"] });
+      setIsEditing(false);
+      toast({
+        title: "Profile Updated",
+        description: "Your profile has been updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Unable to update profile",
+        variant: "destructive",
+      });
+    },
   });
 
   // Add driver mutation
@@ -130,6 +162,41 @@ export default function ProfileMenu() {
     addDriverMutation.mutate(driverCode.trim());
   };
 
+  const handleRemoveDriver = (driverId: string) => {
+    removeDriverMutation.mutate(driverId);
+  };
+
+  const handleEditProfile = () => {
+    setEditName(user?.displayName || "");
+    setEditPhone(userProfile?.phoneNumber || "");
+    setIsEditing(true);
+  };
+
+  const handleSaveProfile = () => {
+    const updates: { displayName?: string; phoneNumber?: string } = {};
+    
+    if (editName !== (user?.displayName || "")) {
+      updates.displayName = editName;
+    }
+    if (editPhone !== (userProfile?.phoneNumber || "")) {
+      updates.phoneNumber = editPhone;
+    }
+    
+    if (Object.keys(updates).length > 0) {
+      updateProfileMutation.mutate(updates);
+    } else {
+      setIsEditing(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setEditName("");
+    setEditPhone("");
+  };
+
+  if (!user) return null;
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -173,10 +240,59 @@ export default function ProfileMenu() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
-                  <h3 className="font-medium">{user?.displayName || 'User'}</h3>
-                  <p className="text-sm text-muted-foreground">{user?.email}</p>
-                  {userProfile?.phoneNumber && (
-                    <p className="text-sm text-muted-foreground">{userProfile.phoneNumber}</p>
+                  {isEditing ? (
+                    <div className="space-y-2">
+                      <Input
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        placeholder="Display name"
+                        className="h-8"
+                      />
+                      <Input
+                        value={editPhone}
+                        onChange={(e) => setEditPhone(e.target.value)}
+                        placeholder="Phone number"
+                        className="h-8"
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <h3 className="font-medium">{user?.displayName || 'User'}</h3>
+                      <p className="text-sm text-muted-foreground">{user?.email}</p>
+                      {userProfile?.phoneNumber && (
+                        <p className="text-sm text-muted-foreground">{userProfile.phoneNumber}</p>
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {isEditing ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleSaveProfile}
+                        disabled={updateProfileMutation.isPending}
+                      >
+                        <Save className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleCancelEdit}
+                        disabled={updateProfileMutation.isPending}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleEditProfile}
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </Button>
                   )}
                 </div>
               </div>

@@ -360,6 +360,15 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return user;
   }
+
+  async updateUserName(userId: string, displayName: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ displayName, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -259,6 +259,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update user display name
+  app.patch('/api/user/name', verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const { displayName } = req.body;
+      
+      if (!displayName) {
+        return res.status(400).json({ message: "Display name is required" });
+      }
+
+      const user = await storage.updateUserName(req.user?.uid || '', displayName);
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating display name:", error);
+      res.status(500).json({ message: "Failed to update display name" });
+    }
+  });
+
   // Geocoding and routing routes
   app.get('/api/geocode/search', async (req, res) => {
     try {
