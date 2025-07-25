@@ -58,6 +58,8 @@ Preferred communication style: Simple, everyday language.
 ### Ride Request System
 - **Code-Based Booking**: Riders use driver codes to request rides
 - **Status Tracking**: Pending, accepted, in-progress, completed, declined, cancelled
+- **Schedule Validation**: Real-time availability checking with visual feedback
+- **Smart Submit Button**: Disabled when driver unavailable with descriptive text
 - **Bidirectional Communication**: Drivers see incoming requests, riders track their requests
 - **History Tracking**: Complete ride history for both parties
 
@@ -76,12 +78,14 @@ Preferred communication style: Simple, everyday language.
 4. Driver profile becomes discoverable via code
 
 ### Ride Request Flow
-1. Rider enters driver code and ride details
-2. Request stored in database with "pending" status
-3. Driver sees request in their dashboard
-4. Driver accepts/declines request
-5. Status updates propagated to both parties
-6. Ride lifecycle tracked through completion
+1. Rider selects saved driver and enters ride details
+2. System checks driver availability in real-time
+3. Submit button disabled if driver unavailable with reason shown
+4. Valid requests stored in database with "pending" status
+5. Driver sees request in their dashboard
+6. Driver accepts/declines request
+7. Status updates propagated to both parties
+8. Ride lifecycle tracked through completion
 
 ## External Dependencies
 

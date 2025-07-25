@@ -150,18 +150,13 @@ export default function RideRequestForm() {
       return;
     }
 
-    // Check if driver is available before submitting
-    if (availabilityMessage) {
-      toast({
-        title: "Driver Unavailable",
-        description: availabilityMessage,
-        variant: "destructive",
-      });
-      return;
-    }
-
     submitRequestMutation.mutate();
   };
+
+  // Check if form is ready to submit
+  const isFormValid = selectedDriverId && pickupAddress && dropoffAddress && requestedDate && requestedTime;
+  const isDriverAvailable = !availabilityMessage && !checkAvailabilityMutation.isPending;
+  const canSubmit = isFormValid && isDriverAvailable;
 
   // Get today's date for min date input
   const today = new Date().toISOString().split('T')[0];
@@ -361,10 +356,13 @@ export default function RideRequestForm() {
           <Button 
             type="submit" 
             className="w-full"
-            disabled={submitRequestMutation.isPending}
+            disabled={submitRequestMutation.isPending || !canSubmit}
           >
             <Send className="h-4 w-4 mr-2" />
-            {submitRequestMutation.isPending ? "Submitting..." : "Submit Request"}
+            {submitRequestMutation.isPending ? "Submitting..." : 
+             !isFormValid ? "Fill in all fields" :
+             !isDriverAvailable ? "Driver unavailable" :
+             "Submit Request"}
           </Button>
         </form>
       </CardContent>
