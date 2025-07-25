@@ -70,13 +70,15 @@ export default function AvailabilityCard() {
     },
   });
 
-  // Update availability
+  // Update availability with optimistic updates
   const updateAvailabilityMutation = useMutation({
     mutationFn: async (isAvailable: boolean) => {
       await apiRequest('PATCH', '/api/driver/availability', { isAvailable });
     },
     onSuccess: () => {
+      // Invalidate all related queries to trigger updates
       queryClient.invalidateQueries({ queryKey: ['/api/driver/profile'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/drivers/'] }); // This will invalidate all driver status queries
       toast({
         title: "Success",
         description: "Availability updated successfully!",

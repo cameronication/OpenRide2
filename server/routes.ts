@@ -2,9 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupFirebaseAuth, verifyFirebaseToken } from "./firebaseAuth";
-import { insertDriverSchema, insertRideRequestSchema, drivers } from "@shared/schema";
+import { insertDriverSchema, insertRideRequestSchema, drivers, users, driverSchedules } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -182,6 +182,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching ride requests:", error);
       res.status(500).json({ message: "Failed to fetch ride requests" });
+    }
+  });
+
+  // Get driver status by driver code (for real-time updates)
+  app.get('/api/drivers/:driverCode/status', async (req, res) => {
+    try {
+      const { driverCode } = req.params;
+      
+      const [driver] = await db
+        .select({
+          id: drivers.id,
+          driverCode: drivers.driverCode,
+          isManuallyAvailable: drivers.isManuallyAvailable,
+          user: {
+            id: users.id,
+            displayName: users.displayName,
+            email: users.email,
+            photoUrl: users.photoUrl,
+          }
+        })
+        .from(drivers)
+        .innerJoin(users, eq(drivers.userId, users.id))
+        .where(eq(drivers.driverCode, driverCode))
+        .limit(1);
+
+      if (!driver) {
+        return res.status(404).json({ message: "Driver not found" });
+      }
+
+      // Get current schedule for today
+      const today = new Date().getDay(); // 0-6 (Sunday-Saturday)
+      const currentTime = new Date().toTimeString().slice(0, 5); // HH:MM format
+      
+      const [schedule] = await db
+        .select()
+        .from(driverSchedules)
+        .where(and(
+          eq(driverSchedules.driverId, driver.id),
+          eq(driverSchedules.dayOfWeek, today),
+          eq(driverSchedules.isActive, true)
+        ))
+        .limit(1);
+
+      let isScheduledAvailable = false;
+      if (schedule) {
+        // Check if current time is within schedule
+        isScheduledAvailable = currentTime >= schedule.startTime && currentTime <= schedule.endTime;
+      }
+
+      res.json({
+        driver: driver,
+        isOnline: driver.isManuallyAvailable && isScheduledAvailable,
+        isManuallyAvailable: driver.isManuallyAvailable,
+        isScheduledAvailable: isScheduledAvailable,
+        lastUpdated: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error fetching driver status:", error);
+      res.status(500).json({ message: "Failed to fetch driver status" });
     }
   });
 

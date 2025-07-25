@@ -6,11 +6,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { CalendarDays, Clock, Users, Send } from "lucide-react";
+import { useDriverStatus } from "@/hooks/useDriverStatus";
+import { CalendarDays, Clock, Users, Send, Wifi, WifiOff } from "lucide-react";
 import AddressInput from "@/components/address-input";
 
 interface SavedDriverWithDetails {
@@ -52,6 +54,15 @@ export default function RideRequestForm() {
   const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery<SavedDriverWithDetails[]>({
     queryKey: ["/api/saved-drivers"],
   });
+
+  // Get selected driver details
+  const selectedDriver = savedDrivers.find(sd => sd.driver.id === selectedDriverId);
+  
+  // Use real-time driver status for the selected driver
+  const { driverStatus, isOnline, refreshStatus } = useDriverStatus(
+    selectedDriver?.driver.driverCode || '', 
+    !!selectedDriver
+  );
 
   // Check driver availability mutation
   const checkAvailabilityMutation = useMutation({
@@ -256,42 +267,58 @@ export default function RideRequestForm() {
                 <SelectValue placeholder="Choose a driver" />
               </SelectTrigger>
               <SelectContent>
-                {savedDrivers.map((saved) => (
-                  <SelectItem 
-                    key={saved.driverId} 
-                    value={saved.driverId}
-                    disabled={!saved.driver.isManuallyAvailable}
-                  >
-                    <div className="flex items-center gap-2 w-full">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage 
-                          src={saved.driver.user.photoUrl || undefined}
-                          className="object-cover"
-                        />
-                        <AvatarFallback className="text-xs">
-                          {saved.driver.user.displayName?.charAt(0) || 'D'}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex flex-col flex-1">
-                        <div className="flex items-center justify-between w-full">
-                          <span className="font-medium">
-                            {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
-                          </span>
-                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                            saved.driver.isManuallyAvailable 
-                              ? 'bg-green-100 text-green-700' 
-                              : 'bg-red-100 text-red-700'
-                          }`}>
-                            {saved.driver.isManuallyAvailable ? 'Available' : 'Unavailable'}
+                {savedDrivers.map((saved) => {
+                  const isSelectedDriver = selectedDriver?.driver.id === saved.driver.id;
+                  const statusToShow = isSelectedDriver && driverStatus ? driverStatus.isOnline : saved.driver.isManuallyAvailable;
+                  
+                  return (
+                    <SelectItem 
+                      key={saved.driverId} 
+                      value={saved.driverId}
+                      disabled={!statusToShow}
+                    >
+                      <div className="flex items-center gap-2 w-full">
+                        <Avatar className="h-6 w-6">
+                          <AvatarImage 
+                            src={saved.driver.user.photoUrl || undefined}
+                            className="object-cover"
+                          />
+                          <AvatarFallback className="text-xs">
+                            {saved.driver.user.displayName?.charAt(0) || 'D'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col flex-1">
+                          <div className="flex items-center justify-between w-full">
+                            <span className="font-medium">
+                              {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {statusToShow ? (
+                                <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
+                                  <Wifi className="h-2 w-2 mr-1" />
+                                  Online
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline" className="text-gray-500 border-gray-200 bg-gray-50">
+                                  <WifiOff className="h-2 w-2 mr-1" />
+                                  Offline
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <span className="text-xs text-muted-foreground">
+                            Code: {saved.driver.driverCode}
+                            {isSelectedDriver && driverStatus && (
+                              <span className="ml-2 text-xs text-blue-600">
+                                • Updated {new Date(driverStatus.lastUpdated).toLocaleTimeString()}
+                              </span>
+                            )}
                           </span>
                         </div>
-                        <span className="text-xs text-muted-foreground">
-                          Code: {saved.driver.driverCode}
-                        </span>
                       </div>
-                    </div>
-                  </SelectItem>
-                ))}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>
