@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { CalendarDays, Clock, Users, Send } from "lucide-react";
 import AddressInput from "@/components/address-input";
-import DistanceCalculator from "@/components/distance-calculator";
 
 interface SavedDriverWithDetails {
   id: string;
@@ -43,8 +42,7 @@ export default function RideRequestForm() {
   const [selectedDriverId, setSelectedDriverId] = useState("");
   const [pickupAddress, setPickupAddress] = useState("");
   const [dropoffAddress, setDropoffAddress] = useState("");
-  const [pickupCoordinates, setPickupCoordinates] = useState<[number, number] | null>(null);
-  const [dropoffCoordinates, setDropoffCoordinates] = useState<[number, number] | null>(null);
+
   const [requestedDate, setRequestedDate] = useState("");
   const [requestedTime, setRequestedTime] = useState("");
   const [notes, setNotes] = useState("");
@@ -94,8 +92,6 @@ export default function RideRequestForm() {
       setSelectedDriverId("");
       setPickupAddress("");
       setDropoffAddress("");
-      setPickupCoordinates(null);
-      setDropoffCoordinates(null);
       setRequestedDate("");
       setRequestedTime("");
       setNotes("");
@@ -127,6 +123,7 @@ export default function RideRequestForm() {
   // Check availability when date/time/driver changes
   const handleDateTimeChange = () => {
     if (selectedDriverId && requestedDate && requestedTime) {
+      console.log('Checking availability for:', { selectedDriverId, requestedDate, requestedTime });
       checkAvailabilityMutation.mutate({
         driverId: selectedDriverId,
         requestedDate,
@@ -136,6 +133,19 @@ export default function RideRequestForm() {
       setAvailabilityMessage("");
     }
   };
+
+  // Auto-check availability when all fields are filled
+  useEffect(() => {
+    if (selectedDriverId && requestedDate && requestedTime) {
+      // Add a delay to avoid too many requests
+      const timer = setTimeout(() => {
+        handleDateTimeChange();
+      }, 500);
+      return () => clearTimeout(timer);
+    } else {
+      setAvailabilityMessage("");
+    }
+  }, [selectedDriverId, requestedDate, requestedTime]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -220,8 +230,8 @@ export default function RideRequestForm() {
               value={selectedDriverId} 
               onValueChange={(value) => {
                 setSelectedDriverId(value);
-                // Trigger availability check when driver changes
-                setTimeout(() => handleDateTimeChange(), 100);
+                // Clear availability message when driver changes
+                setAvailabilityMessage("");
               }}
             >
               <SelectTrigger>
@@ -256,30 +266,28 @@ export default function RideRequestForm() {
           </div>
 
           {/* Pickup Address */}
-          <AddressInput
-            label="Pickup Address"
-            placeholder="Enter pickup location"
-            value={pickupAddress}
-            onChange={setPickupAddress}
-            onCoordinatesChange={setPickupCoordinates}
-            required
-          />
+          <div className="space-y-2">
+            <Label htmlFor="pickup">Pickup Address *</Label>
+            <Input
+              id="pickup"
+              placeholder="Enter pickup location"
+              value={pickupAddress}
+              onChange={(e) => setPickupAddress(e.target.value)}
+              required
+            />
+          </div>
 
           {/* Dropoff Address */}
-          <AddressInput
-            label="Dropoff Address"
-            placeholder="Enter destination"
-            value={dropoffAddress}
-            onChange={setDropoffAddress}
-            onCoordinatesChange={setDropoffCoordinates}
-            required
-          />
-
-          {/* Distance Calculator */}
-          <DistanceCalculator
-            pickupCoordinates={pickupCoordinates}
-            dropoffCoordinates={dropoffCoordinates}
-          />
+          <div className="space-y-2">
+            <Label htmlFor="dropoff">Dropoff Address *</Label>
+            <Input
+              id="dropoff"
+              placeholder="Enter destination"
+              value={dropoffAddress}
+              onChange={(e) => setDropoffAddress(e.target.value)}
+              required
+            />
+          </div>
 
           {/* Date and Time */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -295,7 +303,8 @@ export default function RideRequestForm() {
                 value={requestedDate}
                 onChange={(e) => {
                   setRequestedDate(e.target.value);
-                  setTimeout(() => handleDateTimeChange(), 100);
+                  // Clear availability message when date changes
+                  setAvailabilityMessage("");
                 }}
                 required
               />
@@ -311,7 +320,8 @@ export default function RideRequestForm() {
                 value={requestedTime}
                 onChange={(e) => {
                   setRequestedTime(e.target.value);
-                  setTimeout(() => handleDateTimeChange(), 100);
+                  // Clear availability message when time changes
+                  setAvailabilityMessage("");
                 }}
                 required
               />
@@ -327,14 +337,34 @@ export default function RideRequestForm() {
                   <span>Checking driver availability...</span>
                 </div>
               ) : availabilityMessage ? (
-                <div className="flex items-center gap-2 text-red-600">
-                  <span className="font-medium">⚠️ Unavailable:</span>
-                  <span>{availabilityMessage}</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-red-600">
+                    <span className="font-medium">⚠️ Unavailable:</span>
+                    <span>{availabilityMessage}</span>
+                  </div>
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm"
+                    onClick={handleDateTimeChange}
+                  >
+                    Recheck
+                  </Button>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-green-600">
-                  <span className="font-medium">✅ Available:</span>
-                  <span>Driver is available at the requested time</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-green-600">
+                    <span className="font-medium">✅ Available:</span>
+                    <span>Driver is available at the requested time</span>
+                  </div>
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm"
+                    onClick={handleDateTimeChange}
+                  >
+                    Recheck
+                  </Button>
                 </div>
               )}
             </div>
