@@ -163,7 +163,7 @@ export default function MyRideRequests() {
                 </div>
                 
                 <div className="flex space-x-3">
-                  {(request.status === 'accepted' || request.status === 'picked_up' || request.status === 'in_progress') ? (
+                  {(['accepted', 'on_my_way', 'in_progress'].includes(request.status)) ? (
                     <Button
                       variant="outline"
                       className="w-full border-primary text-primary hover:bg-primary hover:text-white"
