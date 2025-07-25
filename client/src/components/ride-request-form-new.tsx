@@ -61,7 +61,8 @@ export default function RideRequestForm() {
         requestedDate,
         requestedTime,
       });
-      return response;
+      const data = await response.json();
+      return data;
     },
     onSuccess: (data) => {
       if (!data.available) {
@@ -72,7 +73,11 @@ export default function RideRequestForm() {
     },
     onError: (error) => {
       console.error("Error checking availability:", error);
-      setAvailabilityMessage("Unable to check driver availability");
+      if (error.message.includes('401')) {
+        setAvailabilityMessage("Please sign in to check availability");
+      } else {
+        setAvailabilityMessage("Unable to check driver availability");
+      }
     },
   });
 
@@ -123,7 +128,6 @@ export default function RideRequestForm() {
   // Check availability when date/time/driver changes
   const handleDateTimeChange = () => {
     if (selectedDriverId && requestedDate && requestedTime) {
-      console.log('Checking availability for:', { selectedDriverId, requestedDate, requestedTime });
       checkAvailabilityMutation.mutate({
         driverId: selectedDriverId,
         requestedDate,
