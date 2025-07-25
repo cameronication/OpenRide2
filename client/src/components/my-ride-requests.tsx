@@ -72,9 +72,9 @@ export default function MyRideRequests() {
     );
   }
 
-  const activeRequests = requests?.filter((req: RideRequestWithDetails) => 
+  const activeRequests = (requests as RideRequestWithDetails[] || []).filter((req: RideRequestWithDetails) => 
     ['pending', 'accepted', 'picked_up', 'in_progress'].includes(req.status)
-  ) || [];
+  );
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -135,9 +135,7 @@ export default function MyRideRequests() {
                       Ride to {request.dropoffAddress.split(',')[0]}
                     </p>
                     <p className="text-sm text-gray-600">
-                      Driver: {request.driver.user.firstName && request.driver.user.lastName 
-                        ? `${request.driver.user.firstName} ${request.driver.user.lastName}`
-                        : request.driver.user.email} ({request.driver.driverCode})
+                      Driver: {request.driver.user.displayName || request.driver.user.email} ({request.driver.driverCode})
                     </p>
                     <p className="text-sm text-gray-600">
                       {new Date(`${request.requestedDate}T${request.requestedTime}`).toLocaleDateString()} at{' '}

@@ -100,9 +100,9 @@ export default function ActiveRides() {
     );
   }
 
-  const activeRequests = requests?.filter((req: RideRequestWithDetails) => 
+  const activeRequests = (requests as RideRequestWithDetails[] || []).filter((req: RideRequestWithDetails) => 
     ['accepted', 'picked_up', 'in_progress'].includes(req.status)
-  ) || [];
+  );
 
   return (
     <Card className="openride-card">
@@ -124,19 +124,17 @@ export default function ActiveRides() {
                   <div className="flex items-center space-x-3">
                     <Avatar className="h-10 w-10">
                       <AvatarImage 
-                        src={request.rider.profileImageUrl || undefined}
-                        alt={`${request.rider.firstName || 'Rider'}'s profile`}
+                        src={request.rider.photoUrl || undefined}
+                        alt={`${request.rider.displayName || 'Rider'}'s profile`}
                         className="object-cover"
                       />
                       <AvatarFallback>
-                        {request.rider.firstName?.charAt(0) || request.rider.email?.charAt(0) || 'R'}
+                        {request.rider.displayName?.charAt(0) || request.rider.email?.charAt(0) || 'R'}
                       </AvatarFallback>
                     </Avatar>
                     <div>
                       <p className="font-medium text-gray-900">
-                        {request.rider.firstName && request.rider.lastName 
-                          ? `${request.rider.firstName} ${request.rider.lastName}`
-                          : request.rider.email}
+                        {request.rider.displayName || request.rider.email}
                       </p>
                       <p className="text-sm text-primary font-medium">
                         {request.status === 'accepted' && 'En Route to Pickup'}
@@ -223,10 +221,8 @@ export default function ActiveRides() {
                   <Button
                     variant="outline"
                     onClick={() => handleCall(
-                      request.rider.phoneNumber, 
-                      request.rider.firstName && request.rider.lastName 
-                        ? `${request.rider.firstName} ${request.rider.lastName}`
-                        : request.rider.email || 'Rider'
+                      request.rider.phoneNumber || '', 
+                      request.rider.displayName || request.rider.email || 'Rider'
                     )}
                     className="border-green-500 text-green-600 hover:bg-green-50"
                   >

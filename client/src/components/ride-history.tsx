@@ -50,9 +50,9 @@ export default function RideHistory({ userType }: RideHistoryProps) {
     );
   }
 
-  const completedRequests = requests?.filter((req: RideRequestWithDetails) => 
+  const completedRequests = (requests as RideRequestWithDetails[] || []).filter((req: RideRequestWithDetails) => 
     ['completed', 'declined'].includes(req.status)
-  ) || [];
+  );
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -66,10 +66,7 @@ export default function RideHistory({ userType }: RideHistoryProps) {
   };
 
   const getDisplayName = (user: any) => {
-    if (user.firstName && user.lastName) {
-      return `${user.firstName} ${user.lastName}`;
-    }
-    return user.email;
+    return user.displayName || user.email;
   };
 
   return (
@@ -98,12 +95,12 @@ export default function RideHistory({ userType }: RideHistoryProps) {
                 <div key={request.id} className="flex items-center space-x-4 p-3 border border-gray-200 rounded-lg">
                   <Avatar className="h-10 w-10">
                     <AvatarImage 
-                      src={otherUser.profileImageUrl || undefined}
+                      src={otherUser.photoUrl || undefined}
                       alt={`${getDisplayName(otherUser)}'s profile`}
                       className="object-cover"
                     />
                     <AvatarFallback>
-                      {otherUser.firstName?.charAt(0) || otherUser.email?.charAt(0) || 'U'}
+                      {otherUser.displayName?.charAt(0) || otherUser.email?.charAt(0) || 'U'}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
@@ -125,7 +122,7 @@ export default function RideHistory({ userType }: RideHistoryProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleCall(otherUser.phoneNumber, getDisplayName(otherUser))}
+                      onClick={() => handleCall(otherUser.phoneNumber || '', getDisplayName(otherUser))}
                       className="p-2 h-8 w-8 border-green-500 text-green-600 hover:bg-green-50"
                     >
                       <Phone className="h-3 w-3" />

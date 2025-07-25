@@ -63,6 +63,7 @@ Preferred communication style: Simple, everyday language.
 - **Bidirectional Communication**: Drivers see incoming requests, riders track their requests
 - **History Tracking**: Complete ride history for both parties
 - **Address Validation**: Integrated geocoding ensures all addresses are validated location names, not emails or IDs
+- **User Display Names**: All rider and driver labels show given names (displayName) when available, falling back to email only when needed
 
 ## Data Flow
 

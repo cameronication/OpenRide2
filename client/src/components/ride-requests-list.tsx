@@ -70,7 +70,7 @@ export default function RideRequestsList() {
     );
   }
 
-  const pendingRequests = requests?.filter((req: RideRequestWithDetails) => req.status === 'pending') || [];
+  const pendingRequests = (requests as RideRequestWithDetails[] || []).filter((req: RideRequestWithDetails) => req.status === 'pending');
 
   return (
     <Card className="openride-card">
@@ -99,19 +99,17 @@ export default function RideRequestsList() {
                   <div className="flex items-center space-x-3">
                     <Avatar className="h-10 w-10">
                       <AvatarImage 
-                        src={request.rider.profileImageUrl || undefined}
-                        alt={`${request.rider.firstName || 'Rider'}'s profile`}
+                        src={request.rider.photoUrl || undefined}
+                        alt={`${request.rider.displayName || 'Rider'}'s profile`}
                         className="object-cover"
                       />
                       <AvatarFallback>
-                        {request.rider.firstName?.charAt(0) || request.rider.email?.charAt(0) || 'R'}
+                        {request.rider.displayName?.charAt(0) || request.rider.email?.charAt(0) || 'R'}
                       </AvatarFallback>
                     </Avatar>
                     <div>
                       <p className="font-medium text-gray-900">
-                        {request.rider.firstName && request.rider.lastName 
-                          ? `${request.rider.firstName} ${request.rider.lastName}`
-                          : request.rider.email}
+                        {request.rider.displayName || request.rider.email}
                       </p>
                       <p className="text-sm text-gray-500">
                         {new Date(`${request.requestedDate}T${request.requestedTime}`).toLocaleDateString()} at{' '}
