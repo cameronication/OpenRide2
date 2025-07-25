@@ -347,7 +347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { requestId } = req.params;
       const { status } = req.body;
       
-      const validStatuses = ['pending', 'accepted', 'declined', 'picked_up', 'in_progress', 'completed', 'cancelled'];
+      const validStatuses = ['pending', 'accepted', 'declined', 'on_my_way', 'in_progress', 'completed', 'cancelled'];
       if (!validStatuses.includes(status)) {
         return res.status(400).json({ message: "Invalid status" });
       }

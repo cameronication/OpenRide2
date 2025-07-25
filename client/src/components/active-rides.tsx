@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { MapPin, Navigation, Copy, Map, Phone, CheckCircle } from "lucide-react";
+import { MapPin, Navigation, Copy, Map, Phone, CheckCircle, UserCheck } from "lucide-react";
 import type { RideRequestWithDetails } from "@shared/schema";
 
 export default function ActiveRides() {
@@ -62,6 +62,10 @@ export default function ActiveRides() {
   };
 
   const handleOnMyWay = (requestId: string) => {
+    updateStatusMutation.mutate({ requestId, status: 'on_my_way' });
+  };
+
+  const handleRiderPickedUp = (requestId: string) => {
     updateStatusMutation.mutate({ requestId, status: 'in_progress' });
   };
 
@@ -101,7 +105,7 @@ export default function ActiveRides() {
   }
 
   const activeRequests = (requests as RideRequestWithDetails[] || []).filter((req: RideRequestWithDetails) => 
-    ['accepted', 'in_progress'].includes(req.status)
+    ['accepted', 'on_my_way', 'in_progress'].includes(req.status)
   );
 
   // Check if driver has an active ride (in_progress)
@@ -141,12 +145,17 @@ export default function ActiveRides() {
                       </p>
                       <p className="text-sm text-primary font-medium">
                         {request.status === 'accepted' && 'Ride Accepted'}
-                        {request.status === 'in_progress' && 'Active Ride - On The Way'}
+                        {request.status === 'on_my_way' && 'On My Way to Pickup'}
+                        {request.status === 'in_progress' && 'Ride in Progress'}
                       </p>
                     </div>
                   </div>
-                  <Badge className={request.status === 'in_progress' ? "openride-accent-btn" : "openride-primary-btn"}>
-                    {request.status === 'in_progress' ? 'Active' : 'Accepted'}
+                  <Badge className={
+                    request.status === 'in_progress' ? "openride-accent-btn" : 
+                    request.status === 'on_my_way' ? "openride-secondary-btn" : "openride-primary-btn"
+                  }>
+                    {request.status === 'in_progress' ? 'Active' : 
+                     request.status === 'on_my_way' ? 'En Route' : 'Accepted'}
                   </Badge>
                 </div>
                 
@@ -210,6 +219,17 @@ export default function ActiveRides() {
                     >
                       <Navigation className="h-4 w-4 mr-2" />
                       {updateStatusMutation.isPending ? "Starting..." : hasActiveRide ? "Complete active ride first" : "On My Way"}
+                    </Button>
+                  )}
+                  
+                  {request.status === 'on_my_way' && (
+                    <Button
+                      className="flex-1 openride-secondary-btn"
+                      onClick={() => handleRiderPickedUp(request.id)}
+                      disabled={updateStatusMutation.isPending}
+                    >
+                      <UserCheck className="h-4 w-4 mr-2" />
+                      {updateStatusMutation.isPending ? "Picking up..." : "Rider Picked Up"}
                     </Button>
                   )}
                   
