@@ -11,8 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { useDriverStatus } from "@/hooks/useDriverStatus";
-import { CalendarDays, Clock, Users, Send, Wifi, WifiOff } from "lucide-react";
+
+import { CalendarDays, Clock, Users, Send } from "lucide-react";
 import AddressInput from "@/components/address-input";
 
 interface SavedDriverWithDetails {
@@ -57,12 +57,6 @@ export default function RideRequestForm() {
 
   // Get selected driver details
   const selectedDriver = savedDrivers.find(sd => sd.driver.id === selectedDriverId);
-  
-  // Use real-time driver status for the selected driver
-  const { driverStatus, isOnline, refreshStatus } = useDriverStatus(
-    selectedDriver?.driver.driverCode || '', 
-    !!selectedDriver
-  );
 
   // Check driver availability mutation
   const checkAvailabilityMutation = useMutation({
@@ -154,9 +148,11 @@ export default function RideRequestForm() {
   // Auto-check availability when all fields are filled
   useEffect(() => {
     if (selectedDriverId && requestedDate && requestedTime) {
-      // Use real-time status instead of static driver data
-      if (driverStatus && !driverStatus.isOnline) {
-        setAvailabilityMessage("Driver is currently offline");
+      const selectedDriver = savedDrivers.find(saved => saved.driverId === selectedDriverId);
+      
+      // If driver is not accepting rides, show message
+      if (selectedDriver && !selectedDriver.driver.isManuallyAvailable) {
+        setAvailabilityMessage("Driver is not currently accepting rides");
         return;
       }
       
@@ -168,7 +164,7 @@ export default function RideRequestForm() {
     } else {
       setAvailabilityMessage("");
     }
-  }, [selectedDriverId, requestedDate, requestedTime, driverStatus]);
+  }, [selectedDriverId, requestedDate, requestedTime, savedDrivers]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -188,8 +184,9 @@ export default function RideRequestForm() {
 
   // Check if form is ready to submit
   const isFormValid = selectedDriverId && pickupAddress && dropoffAddress && requestedDate && requestedTime;
-  const isDriverAvailable = (!availabilityMessage && !checkAvailabilityMutation.isPending) && (driverStatus ? driverStatus.isOnline : true);
-  const canSubmit = isFormValid && isDriverAvailable;
+  const isDriverAccepting = selectedDriver ? selectedDriver.driver.isManuallyAvailable : true;
+  const isDriverAvailable = !availabilityMessage && !checkAvailabilityMutation.isPending;
+  const canSubmit = isFormValid && isDriverAccepting && isDriverAvailable;
 
   // Get today's date for min date input
   const today = new Date().toISOString().split('T')[0];
@@ -274,22 +271,13 @@ export default function RideRequestForm() {
                       </span>
                     </div>
                     <div className="flex items-center gap-1">
-                      {driverStatus ? (
-                        driverStatus.isOnline ? (
-                          <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
-                            <Wifi className="h-2 w-2 mr-1" />
-                            Online
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-gray-500 border-gray-200 bg-gray-50">
-                            <WifiOff className="h-2 w-2 mr-1" />
-                            Offline
-                          </Badge>
-                        )
+                      {selectedDriver.driver.isManuallyAvailable ? (
+                        <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
+                          Accepting
+                        </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-gray-400 border-gray-200 bg-gray-50">
-                          <WifiOff className="h-2 w-2 mr-1" />
-                          Checking...
+                        <Badge variant="outline" className="text-gray-500 border-gray-200 bg-gray-50">
+                          Not Accepting
                         </Badge>
                       )}
                     </div>
@@ -299,58 +287,46 @@ export default function RideRequestForm() {
                 )}
               </SelectTrigger>
               <SelectContent>
-                {savedDrivers.map((saved) => {
-                  const isSelectedDriver = selectedDriver?.driver.id === saved.driver.id;
-                  const statusToShow = isSelectedDriver && driverStatus ? driverStatus.isOnline : saved.driver.isManuallyAvailable;
-                  
-                  return (
-                    <SelectItem 
-                      key={saved.driverId} 
-                      value={saved.driverId}
-                      disabled={!statusToShow}
-                    >
-                      <div className="flex items-center gap-2 w-full">
-                        <Avatar className="h-6 w-6">
-                          <AvatarImage 
-                            src={saved.driver.user.photoUrl || undefined}
-                            className="object-cover"
-                          />
-                          <AvatarFallback className="text-xs">
-                            {saved.driver.user.displayName?.charAt(0) || 'D'}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex flex-col flex-1">
-                          <div className="flex items-center justify-between w-full">
-                            <span className="font-medium">
-                              {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
-                            </span>
-                            <div className="flex items-center gap-1">
-                              {statusToShow ? (
-                                <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
-                                  <Wifi className="h-2 w-2 mr-1" />
-                                  Online
-                                </Badge>
-                              ) : (
-                                <Badge variant="outline" className="text-gray-500 border-gray-200 bg-gray-50">
-                                  <WifiOff className="h-2 w-2 mr-1" />
-                                  Offline
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                          <span className="text-xs text-muted-foreground">
-                            Code: {saved.driver.driverCode}
-                            {isSelectedDriver && driverStatus && (
-                              <span className="ml-2 text-xs text-blue-600">
-                                • Updated {new Date(driverStatus.lastUpdated).toLocaleTimeString()}
-                              </span>
-                            )}
+                {savedDrivers.map((saved) => (
+                  <SelectItem 
+                    key={saved.driverId} 
+                    value={saved.driverId}
+                    disabled={!saved.driver.isManuallyAvailable}
+                  >
+                    <div className="flex items-center gap-2 w-full">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage 
+                          src={saved.driver.user.photoUrl || undefined}
+                          className="object-cover"
+                        />
+                        <AvatarFallback className="text-xs">
+                          {saved.driver.user.displayName?.charAt(0) || 'D'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col flex-1">
+                        <div className="flex items-center justify-between w-full">
+                          <span className="font-medium">
+                            {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
                           </span>
+                          <div className="flex items-center gap-1">
+                            {saved.driver.isManuallyAvailable ? (
+                              <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
+                                Accepting
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="text-gray-500 border-gray-200 bg-gray-50">
+                                Not Accepting
+                              </Badge>
+                            )}
+                          </div>
                         </div>
+                        <span className="text-xs text-muted-foreground">
+                          Code: {saved.driver.driverCode}
+                        </span>
                       </div>
-                    </SelectItem>
-                  );
-                })}
+                    </div>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -475,7 +451,8 @@ export default function RideRequestForm() {
             <Send className="h-4 w-4 mr-2" />
             {submitRequestMutation.isPending ? "Submitting..." : 
              !isFormValid ? "Fill in all fields" :
-             !isDriverAvailable ? "Driver unavailable" :
+             !isDriverAccepting ? "Driver not accepting rides" :
+             !isDriverAvailable ? "Driver unavailable at this time" :
              "Submit Request"}
           </Button>
         </form>

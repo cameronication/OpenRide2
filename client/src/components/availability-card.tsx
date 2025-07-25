@@ -232,7 +232,7 @@ export default function AvailabilityCard() {
           <CardTitle>Driver Status</CardTitle>
           <div className="flex items-center space-x-3">
             <span className="text-sm font-medium text-gray-700">
-              {driver.isManuallyAvailable ? 'Available' : 'Unavailable'}
+              {driver.isManuallyAvailable ? 'Accepting Rides' : 'Not Accepting Rides'}
             </span>
             <Switch
               checked={driver.isManuallyAvailable}
@@ -250,7 +250,7 @@ export default function AvailabilityCard() {
             <div className="flex items-center space-x-3">
               <div className={`w-3 h-3 rounded-full ${driver.isManuallyAvailable ? 'bg-secondary' : 'bg-gray-400'}`}></div>
               <span className={`text-sm font-medium ${driver.isManuallyAvailable ? 'text-secondary' : 'text-gray-500'}`}>
-                {driver.isManuallyAvailable ? 'Online & Available' : 'Offline'}
+                {driver.isManuallyAvailable ? 'Accepting Rides' : 'Not Accepting Rides'}
               </span>
             </div>
             

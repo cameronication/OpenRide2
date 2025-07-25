@@ -51,9 +51,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Driver Management
 - **Profile Creation**: Drivers can create profiles with unique 8-character codes
-- **Availability Toggle**: Manual availability control
-- **Schedule Management**: Time-based availability scheduling
+- **Accepting Rides Toggle**: Simple toggle to control accepting new ride requests
+- **Schedule Management**: Time-based availability scheduling for weekly patterns
 - **Request Handling**: Accept/decline ride requests
+- **Simplified Status Model**: No online/offline tracking; only "Accepting Rides" toggle and schedule-based availability
 
 ### Ride Request System
 - **Code-Based Booking**: Riders use driver codes to request rides
@@ -64,6 +65,9 @@ Preferred communication style: Simple, everyday language.
 - **History Tracking**: Complete ride history for both parties
 - **Address Validation**: Integrated geocoding ensures all addresses are validated location names, not emails or IDs
 - **User Display Names**: All rider and driver labels show given names (displayName) when available, falling back to email only when needed
+- **Simplified Availability**: Changed from "Available/Unavailable" to "Accepting Rides/Not Accepting Rides" model
+- **Schedule-Only Unavailability**: Removed online/offline status; unavailability determined purely by weekly schedule
+- **Persistent Role State**: Rider/Driver toggle state preserved across page refreshes using localStorage
 
 ## Data Flow
 

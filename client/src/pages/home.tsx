@@ -11,7 +11,11 @@ type UserRole = 'driver' | 'rider';
 
 export default function Home() {
   const { user, isLoading } = useFirebaseAuth();
-  const [userRole, setUserRole] = useState<UserRole>('rider');
+  const [userRole, setUserRole] = useState<UserRole>(() => {
+    // Persist role state across page refreshes
+    const savedRole = localStorage.getItem('openride-user-role');
+    return (savedRole as UserRole) || 'rider';
+  });
   const [showPhonePrompt, setShowPhonePrompt] = useState(false);
 
   // Fetch user data to check if phone number is provided
@@ -46,6 +50,8 @@ export default function Home() {
 
   const handleRoleChange = (role: UserRole) => {
     setUserRole(role);
+    // Persist role choice in localStorage
+    localStorage.setItem('openride-user-role', role);
   };
 
   return (
