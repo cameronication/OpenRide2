@@ -35,16 +35,18 @@ export default function PhoneNumberPrompt({ onComplete }: PhoneNumberPromptProps
   });
 
   const validatePhoneNumber = (phone: string) => {
-    // Basic phone number validation
-    const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-    return phoneRegex.test(phone.replace(/[\s\-\(\)]/g, ''));
+    // More flexible phone number validation
+    // Accepts numbers with optional + prefix, and digits 0-9
+    // Minimum 7 digits, maximum 15 digits
+    const phoneRegex = /^[\+]?[\d]{7,15}$/;
+    return phoneRegex.test(phone.replace(/[\s\-\(\)\.]/g, ''));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    const cleanPhone = phoneNumber.trim().replace(/[\s\-\(\)]/g, '');
+    const cleanPhone = phoneNumber.trim().replace(/[\s\-\(\)\.]/g, '');
     
     if (!cleanPhone) {
       setError("Please enter a phone number");
@@ -84,10 +86,11 @@ export default function PhoneNumberPrompt({ onComplete }: PhoneNumberPromptProps
               <Input
                 id="phone"
                 type="tel"
-                placeholder="+1 (555) 123-4567"
+                placeholder="+1 555 123 4567"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 className={error ? "border-destructive" : ""}
+                autoComplete="tel"
               />
               {error && (
                 <p className="text-sm text-destructive">{error}</p>
