@@ -122,6 +122,11 @@ Preferred communication style: Simple, everyday language.
 - **ESLint/Prettier**: Code quality and formatting
 - **Replit Integration**: Development environment optimization
 
+### Documentation
+- **User Manual**: Comprehensive USER_MANUAL.md covering all platform features
+- **Technical Documentation**: Complete architecture and implementation details in replit.md
+- **API Documentation**: Inline code documentation and schemas
+
 ## Deployment Strategy
 
 ### Production Build
