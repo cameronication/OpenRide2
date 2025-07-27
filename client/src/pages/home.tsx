@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import DriverDashboard from "@/components/driver-dashboard";
 import RiderDashboard from "@/components/rider-dashboard";
 import ProfileMenu from "@/components/profile-menu";
-import PhoneNumberPrompt from "@/components/phone-number-prompt";
+import ProfileSetup from "@/components/profile-setup";
 import { useQuery } from "@tanstack/react-query";
 import type { User } from "@shared/schema";
 
@@ -17,24 +17,23 @@ export default function Home() {
     const savedRole = localStorage.getItem('openride-user-role');
     return (savedRole as UserRole) || 'rider';
   });
-  const [showPhonePrompt, setShowPhonePrompt] = useState(false);
-
-  // Fetch user data to check if phone number is provided
+  // Fetch user data 
   const { data: userData } = useQuery<User>({
     queryKey: ['/api/user/profile'],
     enabled: !!user,
     retry: false,
   });
 
-  useEffect(() => {
-    if (userData && !userData.phoneNumber && !showPhonePrompt) {
-      setShowPhonePrompt(true);
-    }
-    // Close modal when user gets a phone number
-    if (userData && userData.phoneNumber && showPhonePrompt) {
-      setShowPhonePrompt(false);
-    }
-  }, [userData, showPhonePrompt]);
+  // Check if user needs to complete profile setup
+  const needsProfileSetup = userData && (!userData.displayName || !userData.phoneNumber);
+
+  // Show profile setup if user hasn't completed their profile
+  if (needsProfileSetup) {
+    return <ProfileSetup onComplete={() => {
+      // Force refetch of user data after profile setup
+      // The onComplete will be called after the mutation invalidates the cache
+    }} />;
+  }
 
 
 
@@ -61,10 +60,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Phone Number Prompt Modal */}
-      {showPhonePrompt && (
-        <PhoneNumberPrompt onComplete={() => setShowPhonePrompt(false)} />
-      )}
       {/* Header */}
       <header className="openride-header sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

@@ -37,10 +37,10 @@ Preferred communication style: Simple, everyday language.
 ## Key Components
 
 ### Authentication System
-- **Provider**: Replit Auth using OpenID Connect
-- **Session Storage**: PostgreSQL-backed sessions with connect-pg-simple
-- **Security**: HTTP-only cookies with CSRF protection
-- **User Management**: Automatic user creation and profile management
+- **Provider**: Firebase Authentication with email/password
+- **Session Storage**: Firebase token-based authentication
+- **Security**: Bearer token authentication with Firebase Admin SDK verification
+- **User Management**: Profile setup flow for new users requiring display name and phone number
 
 ### Database Schema
 - **Users**: Core user profiles with Replit Auth integration
