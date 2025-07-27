@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 import { Phone, AlertCircle } from "lucide-react";
 
@@ -23,6 +23,9 @@ export default function PhoneNumberPrompt({ onComplete }: PhoneNumberPromptProps
       return apiRequest("PATCH", "/api/user/phone", { phoneNumber: phone });
     },
     onSuccess: () => {
+      // Invalidate user profile cache to refetch updated data
+      queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
+      
       toast({
         title: "Phone Number Added",
         description: "Your phone number has been saved successfully",
