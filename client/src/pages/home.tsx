@@ -24,15 +24,18 @@ export default function Home() {
     retry: false,
   });
 
-  // Check if user needs to complete profile setup
-  const needsProfileSetup = userData && (!userData.displayName || !userData.phoneNumber);
+  // Check if user needs to add phone number (displayName comes from Firebase signup)
+  const needsPhoneNumber = userData && !userData.phoneNumber;
 
-  // Show profile setup if user hasn't completed their profile
-  if (needsProfileSetup) {
-    return <ProfileSetup onComplete={() => {
-      // Force refetch of user data after profile setup
-      // The onComplete will be called after the mutation invalidates the cache
-    }} />;
+  // Show phone number setup if user hasn't added their phone number
+  if (needsPhoneNumber) {
+    return <ProfileSetup 
+      userName={userData.displayName || undefined}
+      onComplete={() => {
+        // Force refetch of user data after phone number is added
+        // The onComplete will be called after the mutation invalidates the cache
+      }} 
+    />;
   }
 
 

@@ -7,31 +7,30 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
-import { User, Phone, AlertCircle } from "lucide-react";
+import { Phone, AlertCircle } from "lucide-react";
 
 interface ProfileSetupProps {
   onComplete: () => void;
+  userName?: string;
 }
 
-export default function ProfileSetup({ onComplete }: ProfileSetupProps) {
+export default function ProfileSetup({ onComplete, userName }: ProfileSetupProps) {
   const { toast } = useToast();
-  const [displayName, setDisplayName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [error, setError] = useState("");
 
   const setupProfileMutation = useMutation({
-    mutationFn: async (data: { displayName: string; phoneNumber: string }) => {
-      // Update both display name and phone number
-      await apiRequest("PATCH", "/api/user/name", { displayName: data.displayName });
-      await apiRequest("PATCH", "/api/user/phone", { phoneNumber: data.phoneNumber });
+    mutationFn: async (phoneNumber: string) => {
+      // Only update phone number since display name is already set from Firebase
+      await apiRequest("PATCH", "/api/user/phone", { phoneNumber });
     },
     onSuccess: () => {
       // Invalidate user profile cache to refetch updated data
       queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
       
       toast({
-        title: "Profile Setup Complete",
-        description: "Welcome to OpenRide! Your profile has been created successfully.",
+        title: "Phone Number Added",
+        description: "Welcome to OpenRide! You're all set to start ride sharing.",
       });
       onComplete();
     },
@@ -52,14 +51,8 @@ export default function ProfileSetup({ onComplete }: ProfileSetupProps) {
     e.preventDefault();
     setError("");
 
-    const cleanName = displayName.trim();
     const cleanPhone = phoneNumber.trim().replace(/[\s\-\(\)\.]/g, '');
     
-    if (!cleanName) {
-      setError("Please enter your name");
-      return;
-    }
-
     if (!cleanPhone) {
       setError("Please enter a phone number");
       return;
@@ -70,7 +63,7 @@ export default function ProfileSetup({ onComplete }: ProfileSetupProps) {
       return;
     }
 
-    setupProfileMutation.mutate({ displayName: cleanName, phoneNumber: cleanPhone });
+    setupProfileMutation.mutate(cleanPhone);
   };
 
   return (
@@ -78,28 +71,16 @@ export default function ProfileSetup({ onComplete }: ProfileSetupProps) {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
-            <User className="h-8 w-8 text-primary" />
+            <Phone className="h-8 w-8 text-primary" />
           </div>
-          <CardTitle>Complete Your Profile</CardTitle>
+          <CardTitle>Add Your Phone Number</CardTitle>
           <CardDescription>
-            Let's set up your OpenRide profile to get started with ride sharing.
+            {userName ? `Hi ${userName}! ` : ''}Add your phone number to enable communication with drivers and riders.
           </CardDescription>
         </CardHeader>
         
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="displayName">Your Name *</Label>
-              <Input
-                id="displayName"
-                type="text"
-                placeholder="Enter your name"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className={error && !displayName.trim() ? "border-destructive" : ""}
-              />
-            </div>
-
             <div className="space-y-2">
               <Label htmlFor="phone">Phone Number *</Label>
               <Input
@@ -108,8 +89,9 @@ export default function ProfileSetup({ onComplete }: ProfileSetupProps) {
                 placeholder="+1 555 123 4567"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
-                className={error && !phoneNumber.trim() ? "border-destructive" : ""}
+                className={error ? "border-destructive" : ""}
                 autoComplete="tel"
+                autoFocus
               />
             </div>
 
@@ -132,7 +114,7 @@ export default function ProfileSetup({ onComplete }: ProfileSetupProps) {
               className="w-full"
               disabled={setupProfileMutation.isPending}
             >
-              {setupProfileMutation.isPending ? "Setting up..." : "Complete Setup"}
+              {setupProfileMutation.isPending ? "Adding..." : "Add Phone Number"}
             </Button>
           </form>
         </CardContent>
