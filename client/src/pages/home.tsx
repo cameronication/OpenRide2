@@ -6,6 +6,7 @@ import RiderDashboard from "@/components/rider-dashboard";
 import ProfileMenu from "@/components/profile-menu";
 import PhoneNumberPrompt from "@/components/phone-number-prompt";
 import { useQuery } from "@tanstack/react-query";
+import type { User } from "@shared/schema";
 
 type UserRole = 'driver' | 'rider';
 
@@ -19,7 +20,7 @@ export default function Home() {
   const [showPhonePrompt, setShowPhonePrompt] = useState(false);
 
   // Fetch user data to check if phone number is provided
-  const { data: userData } = useQuery({
+  const { data: userData } = useQuery<User>({
     queryKey: ['/api/user/profile'],
     enabled: !!user,
     retry: false,
@@ -28,6 +29,10 @@ export default function Home() {
   useEffect(() => {
     if (userData && !userData.phoneNumber && !showPhonePrompt) {
       setShowPhonePrompt(true);
+    }
+    // Close modal when user gets a phone number
+    if (userData && userData.phoneNumber && showPhonePrompt) {
+      setShowPhonePrompt(false);
     }
   }, [userData, showPhonePrompt]);
 
