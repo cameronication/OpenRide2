@@ -176,15 +176,30 @@ export default function AvailabilityCard() {
   // Initialize schedule form when schedules are loaded
   useEffect(() => {
     if (schedules && schedules.length > 0) {
-      const formData = {...scheduleForm};
+      // Create fresh default schedule for all days
+      const defaultSchedule = {
+        0: { isActive: false, startTime: "09:00", endTime: "17:00" }, // Sunday
+        1: { isActive: true, startTime: "09:00", endTime: "17:00" },  // Monday
+        2: { isActive: true, startTime: "09:00", endTime: "17:00" },  // Tuesday
+        3: { isActive: false, startTime: "09:00", endTime: "17:00" }, // Wednesday
+        4: { isActive: true, startTime: "09:00", endTime: "17:00" },  // Thursday
+        5: { isActive: true, startTime: "09:00", endTime: "17:00" },  // Friday
+        6: { isActive: false, startTime: "09:00", endTime: "17:00" }, // Saturday
+      };
+      
+      // Override with actual schedule data from database
       schedules.forEach((schedule: any) => {
-        formData[schedule.dayOfWeek] = {
-          isActive: schedule.isActive,
-          startTime: schedule.startTime,
-          endTime: schedule.endTime,
-        };
+        const dayOfWeek = schedule.dayOfWeek as keyof typeof defaultSchedule;
+        if (defaultSchedule[dayOfWeek]) {
+          defaultSchedule[dayOfWeek] = {
+            isActive: schedule.isActive,
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+          };
+        }
       });
-      setScheduleForm(formData);
+      
+      setScheduleForm(defaultSchedule);
     }
   }, [schedules]);
 

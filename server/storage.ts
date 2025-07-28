@@ -200,13 +200,13 @@ export class DatabaseStorage implements IStorage {
       .delete(driverSchedules)
       .where(eq(driverSchedules.driverId, driverId));
 
-    // Insert new schedules
+    // Insert new schedules (including inactive ones to preserve complete week data)
     const scheduleData = schedules.map(schedule => ({
       driverId,
       dayOfWeek: schedule.dayOfWeek,
       startTime: schedule.startTime,
       endTime: schedule.endTime,
-      isActive: schedule.isActive,
+      isActive: Boolean(schedule.isActive), // Ensure boolean type
     }));
 
     if (scheduleData.length > 0) {
@@ -256,8 +256,8 @@ export class DatabaseStorage implements IStorage {
     return requests.map(row => ({
       ...row.rideRequest,
       rider: row.rider,
-      driver: driverWithUser,
-    }));
+      driver: driverWithUser!,
+    })).filter(request => request.driver); // Filter out requests where driver is null
   }
 
   async getRideRequestsByRiderId(riderId: string): Promise<RideRequestWithDetails[]> {
