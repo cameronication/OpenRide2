@@ -25,13 +25,13 @@ OpenRide is a peer-to-peer ride-sharing platform that connects volunteer drivers
 ### Creating Your Account
 1. Visit the OpenRide website
 2. Click "Sign In" and choose to create a new account
-3. Enter your email address and create a secure password
+3. Enter your email address, name, and create a secure password
 4. Verify your email address
-5. Add your phone number when prompted (required for ride coordination)
-6. Set your display name for easier identification
+5. Add your phone number in the simple setup step
+6. Start using OpenRide!
 
 ### Phone Number Setup
-Your phone number is essential for:
+After creating your Firebase account, you'll be asked to add your phone number in one quick step. Your phone number is essential for:
 - Communication between drivers and riders
 - Safety and coordination during rides
 - Emergency contact purposes
@@ -223,12 +223,12 @@ Each completed ride shows:
 - Choose a different driver
 
 #### Phone Number Issues
-**Problem:** Can't enter or save phone number
+**Problem:** Can't enter or save phone number during setup
 **Solution:**
 - Use format: +1 555 123 4567 (country code + number)
 - Remove any extra formatting (parentheses, dots)
 - Ensure 7-15 digits total
-- Try refreshing the page if issues persist
+- The phone number setup appears after creating your account and only asks for this one piece of information
 
 #### Address Validation Problems
 **Problem:** Address not recognized or suggestions not working
@@ -241,6 +241,13 @@ Each completed ride shows:
 #### Can't Accept Multiple Rides (Drivers)
 **This is by design:** Only one ride can be "in progress" at a time
 **Solution:** Complete your current active ride before accepting new ones
+
+#### Profile Setup Keeps Asking for Information
+**Problem:** Setup screen won't go away after entering information
+**Solution:** 
+- This has been fixed - you now only enter your phone number once after signup
+- If you still see issues, ensure you've completed the phone number step
+- Contact support if the problem persists
 
 ### Getting Help
 

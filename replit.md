@@ -40,7 +40,7 @@ Preferred communication style: Simple, everyday language.
 - **Provider**: Firebase Authentication with email/password
 - **Session Storage**: Firebase token-based authentication
 - **Security**: Bearer token authentication with Firebase Admin SDK verification
-- **User Management**: Profile setup flow for new users requiring display name and phone number
+- **User Management**: Streamlined phone number setup after Firebase account creation (display name collected during signup)
 
 ### Database Schema
 - **Users**: Core user profiles with Replit Auth integration
@@ -123,7 +123,7 @@ Preferred communication style: Simple, everyday language.
 - **Replit Integration**: Development environment optimization
 
 ### Documentation
-- **User Manual**: Comprehensive USER_MANUAL.md covering all platform features
+- **User Manual**: Comprehensive USER_MANUAL.md covering all platform features including streamlined phone number setup
 - **Technical Documentation**: Complete architecture and implementation details in replit.md
 - **API Documentation**: Inline code documentation and schemas
 
