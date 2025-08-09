@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { MapPin, Navigation, CheckCircle, XCircle } from "lucide-react";
+import { MapPin, Navigation, CheckCircle, XCircle, DollarSign } from "lucide-react";
 import type { RideRequestWithDetails } from "@shared/schema";
 
 export default function RideRequestsList() {
@@ -147,6 +147,15 @@ export default function RideRequestsList() {
                       <div>
                         <p className="text-sm font-medium text-gray-900">Notes</p>
                         <p className="text-sm text-gray-600">{request.notes}</p>
+                      </div>
+                    </div>
+                  )}
+                  {request.offeredPayment && (
+                    <div className="flex items-start space-x-3">
+                      <DollarSign className="w-3 h-3 text-green-500 mt-2" />
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">Payment Offered</p>
+                        <p className="text-sm text-green-600 font-semibold">{request.offeredPayment}</p>
                       </div>
                     </div>
                   )}

@@ -42,6 +42,8 @@ export const drivers = pgTable("drivers", {
   userId: varchar("user_id").notNull().references(() => users.id),
   driverCode: varchar("driver_code", { length: 8 }).notNull().unique(),
   isManuallyAvailable: boolean("is_manually_available").default(true),
+  venmoUsername: varchar("venmo_username"),
+  venmoQrCodeUrl: varchar("venmo_qr_code_url"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -77,6 +79,7 @@ export const rideRequests = pgTable("ride_requests", {
   dropoffAddress: text("dropoff_address").notNull(),
   requestedDate: varchar("requested_date").notNull(), // YYYY-MM-DD format
   requestedTime: varchar("requested_time").notNull(), // HH:MM format
+  offeredPayment: varchar("offered_payment"), // Amount rider offers to pay (e.g., "$15", "20")
   status: varchar("status").notNull().default("pending"), // pending, accepted, declined, picked_up, in_progress, completed, cancelled
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -150,6 +153,8 @@ export const insertRideRequestSchema = createInsertSchema(rideRequests).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  offeredPayment: z.string().optional(),
 });
 
 export const insertSavedDriverSchema = createInsertSchema(savedDrivers).omit({

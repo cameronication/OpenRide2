@@ -10,6 +10,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Send, MapPin } from "lucide-react";
 import AddressInput from "@/components/address-input";
+import { PaymentField } from "@/components/payment-field";
 
 export default function RideRequestForm() {
   const { toast } = useToast();
@@ -19,6 +20,7 @@ export default function RideRequestForm() {
     dropoffAddress: '',
     requestedDate: '',
     requestedTime: '',
+    offeredPayment: '',
     notes: '',
   });
 
@@ -34,6 +36,7 @@ export default function RideRequestForm() {
         dropoffAddress: '',
         requestedDate: '',
         requestedTime: '',
+        offeredPayment: '',
         notes: '',
       });
       toast({
@@ -144,6 +147,13 @@ export default function RideRequestForm() {
               />
             </div>
           </div>
+
+          {/* Payment Amount */}
+          <PaymentField
+            value={formData.offeredPayment}
+            onChange={(value) => handleInputChange('offeredPayment', value)}
+            disabled={submitRequestMutation.isPending}
+          />
 
           {/* Notes */}
           <div>

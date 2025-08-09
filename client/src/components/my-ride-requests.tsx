@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { MapPin, Navigation, Phone, X } from "lucide-react";
+import { MapPin, Navigation, Phone, X, DollarSign } from "lucide-react";
 import type { RideRequestWithDetails } from "@shared/schema";
 
 export default function MyRideRequests() {
@@ -146,7 +146,12 @@ export default function MyRideRequests() {
                         minute: '2-digit' 
                       })}
                     </p>
-
+                    {request.offeredPayment && (
+                      <div className="flex items-center space-x-1 text-sm text-green-600 font-medium">
+                        <DollarSign className="h-3 w-3" />
+                        <span>Payment Offered: {request.offeredPayment}</span>
+                      </div>
+                    )}
                   </div>
                   {getStatusBadge(request.status)}
                 </div>
