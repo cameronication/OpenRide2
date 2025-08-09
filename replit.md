@@ -42,11 +42,18 @@ Preferred communication style: Simple, everyday language.
 - **Security**: Bearer token authentication with Firebase Admin SDK verification
 - **User Management**: Streamlined phone number setup after Firebase account creation (display name collected during signup)
 
+### Payment System
+- **Venmo Integration**: Complete Venmo payment workflow for seamless transactions
+- **QR Code Upload**: Object storage system for driver QR code uploads with proper security
+- **Payment Amounts**: Riders specify payment amounts during ride requests
+- **Payment Display**: Comprehensive payment information shown throughout ride lifecycle
+- **Mobile Integration**: Direct Venmo app links for quick payment processing
+
 ### Database Schema
-- **Users**: Core user profiles with Replit Auth integration
-- **Drivers**: Driver profiles with unique access codes
+- **Users**: Core user profiles with Firebase Authentication integration
+- **Drivers**: Driver profiles with unique access codes and Venmo payment information
 - **Driver Schedules**: Availability scheduling system
-- **Ride Requests**: Ride booking and management system
+- **Ride Requests**: Ride booking and management system with payment amounts
 - **Sessions**: Secure session storage for authentication
 
 ### Driver Management
@@ -55,6 +62,7 @@ Preferred communication style: Simple, everyday language.
 - **Schedule Management**: Time-based availability scheduling for weekly patterns
 - **Request Handling**: Accept/decline ride requests
 - **Simplified Status Model**: No online/offline tracking; only "Accepting Rides" toggle and schedule-based availability
+- **Venmo Payment Setup**: Drivers can add Venmo usernames and upload QR codes for easy payment collection
 
 ### Ride Request System
 - **Code-Based Booking**: Riders use driver codes to request rides
@@ -68,6 +76,7 @@ Preferred communication style: Simple, everyday language.
 - **Simplified Availability**: Changed from "Available/Unavailable" to "Accepting Rides/Not Accepting Rides" model
 - **Schedule-Only Unavailability**: Removed online/offline status; unavailability determined purely by weekly schedule
 - **Persistent Role State**: Rider/Driver toggle state preserved across page refreshes using localStorage
+- **Venmo Payment Integration**: Complete payment workflow with QR code uploads, payment amount specification, and seamless Venmo app integration
 
 ## Data Flow
 

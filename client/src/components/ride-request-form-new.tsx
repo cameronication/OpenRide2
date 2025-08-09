@@ -14,6 +14,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 
 import { CalendarDays, Clock, Users, Send } from "lucide-react";
 import AddressInput from "@/components/address-input";
+import { PaymentField } from "@/components/payment-field";
 
 interface SavedDriverWithDetails {
   id: string;
@@ -48,6 +49,7 @@ export default function RideRequestForm() {
   const [requestedDate, setRequestedDate] = useState("");
   const [requestedTime, setRequestedTime] = useState("");
   const [notes, setNotes] = useState("");
+  const [offeredPayment, setOfferedPayment] = useState("");
   const [availabilityMessage, setAvailabilityMessage] = useState("");
 
   // Fetch saved drivers with auto-refresh for real-time status updates
@@ -96,6 +98,7 @@ export default function RideRequestForm() {
         requestedDate,
         requestedTime,
         notes,
+        offeredPayment,
       });
     },
     onSuccess: () => {
@@ -108,6 +111,7 @@ export default function RideRequestForm() {
       setRequestedDate("");
       setRequestedTime("");
       setNotes("");
+      setOfferedPayment("");
       toast({
         title: "Success",
         description: "Ride request submitted successfully!",
@@ -430,6 +434,13 @@ export default function RideRequestForm() {
               )}
             </div>
           )}
+
+          {/* Payment Amount */}
+          <PaymentField
+            value={offeredPayment}
+            onChange={setOfferedPayment}
+            disabled={submitRequestMutation.isPending}
+          />
 
           {/* Notes */}
           <div className="space-y-2">
