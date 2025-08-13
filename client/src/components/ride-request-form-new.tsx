@@ -26,6 +26,7 @@ interface SavedDriverWithDetails {
     userId: string;
     driverCode: string;
     isManuallyAvailable: boolean;
+    venmoUsername: string | null;
     createdAt: string;
     updatedAt: string;
     user: {
@@ -298,36 +299,37 @@ export default function RideRequestForm() {
                     value={saved.driverId}
                     disabled={!saved.driver.isManuallyAvailable}
                   >
-                    <div className="flex items-center gap-2 w-full">
-                      <Avatar className="h-6 w-6">
+                    <div className="flex items-center gap-3 w-full py-2">
+                      <Avatar className="h-8 w-8 flex-shrink-0">
                         <AvatarImage 
                           src={saved.driver.user.photoUrl || undefined}
                           className="object-cover"
                         />
-                        <AvatarFallback className="text-xs">
+                        <AvatarFallback className="text-sm">
                           {saved.driver.user.displayName?.charAt(0) || 'D'}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="flex flex-col flex-1">
-                        <div className="flex items-center justify-between w-full">
-                          <span className="font-medium">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-medium text-sm truncate">
                             {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
                           </span>
-                          <div className="flex items-center gap-1">
-                            {saved.driver.isManuallyAvailable ? (
-                              <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
-                                Accepting
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" className="text-gray-500 border-gray-200 bg-gray-50">
-                                Not Accepting
-                              </Badge>
-                            )}
-                          </div>
+                          {saved.driver.isManuallyAvailable ? (
+                            <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50 text-xs ml-2">
+                              Accepting
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-gray-500 border-gray-200 bg-gray-50 text-xs ml-2">
+                              Not Accepting
+                            </Badge>
+                          )}
                         </div>
-                        <span className="text-xs text-muted-foreground">
-                          Code: {saved.driver.driverCode}
-                        </span>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>Code: {saved.driver.driverCode}</span>
+                          {saved.driver.venmoUsername && (
+                            <span className="text-green-600 font-medium">💳 @{saved.driver.venmoUsername}</span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </SelectItem>
@@ -444,13 +446,25 @@ export default function RideRequestForm() {
 
           {/* Show Driver Venmo Info */}
           {selectedDriver?.driver.venmoUsername && (
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-800 font-medium">
-                Payment Info: {selectedDriver.driver.user.displayName || selectedDriver.driver.user.email}'s Venmo
-              </p>
-              <p className="text-sm text-blue-600">
-                @{selectedDriver.driver.venmoUsername}
-              </p>
+            <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-green-800 font-medium">
+                    💳 Payment Method
+                  </p>
+                  <p className="text-xl text-green-700 font-bold">
+                    @{selectedDriver.driver.venmoUsername}
+                  </p>
+                  <p className="text-xs text-green-600 mt-1">
+                    Send payment via Venmo app
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-green-600">
+                    {selectedDriver.driver.user.displayName || selectedDriver.driver.user.email}'s account
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 

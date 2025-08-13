@@ -192,13 +192,31 @@ export default function MyRideRequests() {
                 </div>
 
                 {/* Show Venmo Payment Info for accepted/active rides */}
-                {['accepted', 'on_my_way', 'in_progress'].includes(request.status) && (
+                {['accepted', 'on_my_way', 'in_progress'].includes(request.status) && request.driver.venmoUsername && (
                   <div className="mt-4 pt-4 border-t border-gray-200">
-                    <VenmoPaymentInfo 
-                      venmoUsername={request.driver.venmoUsername || undefined}
-                      paymentAmount={request.offeredPayment || undefined}
-                      driverName={request.driver.user.displayName || request.driver.user.email || 'Driver'}
-                    />
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-green-800 font-medium">💳 Send Payment via Venmo</p>
+                          <p className="text-lg text-green-700 font-bold">@{request.driver.venmoUsername}</p>
+                          {request.offeredPayment && (
+                            <p className="text-sm text-green-600">Amount: {request.offeredPayment}</p>
+                          )}
+                        </div>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="bg-white border-green-300 text-green-700 hover:bg-green-50"
+                          onClick={() => {
+                            const amount = request.offeredPayment?.replace('$', '') || '';
+                            const venmoUrl = `venmo://paycharge?txn=pay&recipients=${request.driver.venmoUsername}${amount ? `&amount=${amount}` : ''}`;
+                            window.open(venmoUrl, '_blank');
+                          }}
+                        >
+                          Open Venmo
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
