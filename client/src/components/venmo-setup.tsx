@@ -4,29 +4,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Upload, Camera, CreditCard } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { ObjectUploader } from "./ObjectUploader";
-import type { UploadResult } from "@uppy/core";
 
 interface VenmoSetupProps {
   currentVenmoUsername?: string;
-  currentVenmoQrCodeUrl?: string;
 }
 
 export function VenmoSetup({ 
-  currentVenmoUsername = "", 
-  currentVenmoQrCodeUrl = "" 
+  currentVenmoUsername = ""
 }: VenmoSetupProps) {
   const [venmoUsername, setVenmoUsername] = useState(currentVenmoUsername);
-  const [venmoQrCodeUrl, setVenmoQrCodeUrl] = useState(currentVenmoQrCodeUrl);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const updateVenmoMutation = useMutation({
-    mutationFn: async (data: { venmoUsername?: string; venmoQrCodeUrl?: string }) => {
+    mutationFn: async (data: { venmoUsername?: string }) => {
       await apiRequest("PATCH", "/api/driver/venmo", data);
     },
     onSuccess: () => {
@@ -46,51 +40,9 @@ export function VenmoSetup({
     },
   });
 
-  const handleGetUploadParameters = async () => {
-    const response = await fetch("/api/objects/upload", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${localStorage.getItem("firebaseToken")}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to get upload URL");
-    }
-
-    const { uploadURL } = await response.json();
-    return {
-      method: "PUT" as const,
-      url: uploadURL,
-    };
-  };
-
-  const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    if (result.successful && result.successful.length > 0) {
-      const uploadedFile = result.successful[0];
-      const qrCodeUrl = uploadedFile.uploadURL || "";
-      setVenmoQrCodeUrl(qrCodeUrl);
-      
-      // Auto-save the QR code URL
-      updateVenmoMutation.mutate({ 
-        venmoUsername, 
-        venmoQrCodeUrl: qrCodeUrl 
-      });
-    }
-  };
-
   const handleSaveUsername = () => {
     updateVenmoMutation.mutate({ 
-      venmoUsername: venmoUsername || undefined, 
-      venmoQrCodeUrl: venmoQrCodeUrl || undefined 
-    });
-  };
-
-  const handleRemoveQrCode = () => {
-    setVenmoQrCodeUrl("");
-    updateVenmoMutation.mutate({ 
-      venmoUsername, 
-      venmoQrCodeUrl: undefined 
+      venmoUsername: venmoUsername || undefined
     });
   };
 
@@ -132,65 +84,10 @@ export function VenmoSetup({
           </p>
         </div>
 
-        <Separator />
-
-        {/* QR Code Section */}
-        <div className="space-y-3">
-          <Label className="text-sm font-medium">Venmo QR Code</Label>
-          
-          {venmoQrCodeUrl ? (
-            <div className="space-y-3">
-              <div className="relative inline-block">
-                <img 
-                  src={venmoQrCodeUrl} 
-                  alt="Venmo QR Code" 
-                  className="w-32 h-32 object-cover rounded-lg border"
-                />
-              </div>
-              <div className="flex gap-2">
-                <ObjectUploader
-                  maxNumberOfFiles={1}
-                  maxFileSize={5242880} // 5MB
-                  onGetUploadParameters={handleGetUploadParameters}
-                  onComplete={handleUploadComplete}
-                  buttonClassName="h-9"
-                >
-                  <Camera className="h-4 w-4 mr-2" />
-                  Replace QR Code
-                </ObjectUploader>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={handleRemoveQrCode}
-                  disabled={updateVenmoMutation.isPending}
-                >
-                  Remove
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <ObjectUploader
-                maxNumberOfFiles={1}
-                maxFileSize={5242880} // 5MB
-                onGetUploadParameters={handleGetUploadParameters}
-                onComplete={handleUploadComplete}
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                Upload QR Code
-              </ObjectUploader>
-              <p className="text-xs text-muted-foreground">
-                Upload your Venmo QR code so riders can scan to pay you directly
-              </p>
-            </div>
-          )}
-        </div>
-
         {venmoUsername && (
           <div className="p-3 bg-muted rounded-lg">
             <p className="text-sm text-muted-foreground">
-              <strong>Preview:</strong> Riders will see your Venmo username "{venmoUsername}" 
-              {venmoQrCodeUrl && " and can scan your QR code"} to send payments.
+              <strong>Preview:</strong> Riders will see your Venmo username "{venmoUsername}" to send payments.
             </p>
           </div>
         )}

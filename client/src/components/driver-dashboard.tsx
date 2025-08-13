@@ -17,7 +17,6 @@ export default function DriverDashboard() {
       <AvailabilityCard />
       <VenmoSetup 
         currentVenmoUsername={driverProfile?.venmoUsername || ""}
-        currentVenmoQrCodeUrl={driverProfile?.venmoQrCodeUrl || ""}
       />
       <RideRequestsList />
       <ActiveRides />

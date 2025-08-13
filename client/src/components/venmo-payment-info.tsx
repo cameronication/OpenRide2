@@ -1,20 +1,18 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+
 import { Badge } from "@/components/ui/badge";
-import { Copy, ExternalLink, QrCode, Smartphone } from "lucide-react";
+import { Copy, ExternalLink, Smartphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface VenmoPaymentInfoProps {
   venmoUsername?: string;
-  venmoQrCodeUrl?: string;
   paymentAmount?: string;
   driverName: string;
 }
 
 export function VenmoPaymentInfo({ 
   venmoUsername, 
-  venmoQrCodeUrl, 
   paymentAmount, 
   driverName 
 }: VenmoPaymentInfoProps) {
@@ -42,7 +40,7 @@ export function VenmoPaymentInfo({
     }
   };
 
-  if (!venmoUsername && !venmoQrCodeUrl) {
+  if (!venmoUsername) {
     return (
       <Card>
         <CardHeader>
@@ -114,27 +112,7 @@ export function VenmoPaymentInfo({
           </div>
         )}
 
-        {venmoQrCodeUrl && (
-          <>
-            {venmoUsername && <Separator />}
-            <div className="space-y-3">
-              <h4 className="text-sm font-medium flex items-center gap-2">
-                <QrCode className="h-4 w-4" />
-                QR Code
-              </h4>
-              <div className="flex justify-center">
-                <img 
-                  src={venmoQrCodeUrl} 
-                  alt="Venmo QR Code" 
-                  className="w-40 h-40 object-cover rounded-lg border"
-                />
-              </div>
-              <p className="text-xs text-center text-muted-foreground">
-                Scan with your Venmo app to send payment
-              </p>
-            </div>
-          </>
-        )}
+
 
         <div className="text-xs text-muted-foreground space-y-1">
           <p>• Make sure to include a note about your ride</p>

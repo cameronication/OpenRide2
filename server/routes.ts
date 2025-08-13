@@ -6,10 +6,7 @@ import { insertDriverSchema, insertRideRequestSchema, drivers, users, driverSche
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
-import {
-  ObjectStorageService,
-  ObjectNotFoundError,
-} from "./objectStorage";
+
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup Firebase auth
@@ -529,7 +526,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/driver/venmo', verifyFirebaseToken, async (req: any, res) => {
     try {
       const userId = req.user.uid;
-      const { venmoUsername, venmoQrCodeUrl } = req.body;
+      const { venmoUsername } = req.body;
       
       const driver = await storage.getDriverByUserId(userId);
       if (!driver) {
@@ -540,7 +537,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .update(drivers)
         .set({ 
           venmoUsername: venmoUsername || null,
-          venmoQrCodeUrl: venmoQrCodeUrl || null,
           updatedAt: new Date()
         })
         .where(eq(drivers.id, driver.id));
@@ -552,31 +548,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Object storage routes for QR code uploads
-  app.post("/api/objects/upload", verifyFirebaseToken, async (req: any, res) => {
-    try {
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
-    } catch (error) {
-      console.error("Error getting upload URL:", error);
-      res.status(500).json({ message: "Failed to get upload URL" });
-    }
-  });
 
-  app.get("/objects/:objectPath(*)", async (req, res) => {
-    try {
-      const objectStorageService = new ObjectStorageService();
-      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
-      objectStorageService.downloadObject(objectFile, res);
-    } catch (error) {
-      console.error("Error downloading object:", error);
-      if (error instanceof ObjectNotFoundError) {
-        return res.sendStatus(404);
-      }
-      return res.sendStatus(500);
-    }
-  });
 
   const httpServer = createServer(app);
   return httpServer;

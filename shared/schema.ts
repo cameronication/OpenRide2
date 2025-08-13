@@ -43,7 +43,6 @@ export const drivers = pgTable("drivers", {
   driverCode: varchar("driver_code", { length: 8 }).notNull().unique(),
   isManuallyAvailable: boolean("is_manually_available").default(true),
   venmoUsername: varchar("venmo_username"),
-  venmoQrCodeUrl: varchar("venmo_qr_code_url"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

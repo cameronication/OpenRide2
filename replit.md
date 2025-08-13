@@ -44,7 +44,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Payment System
 - **Venmo Integration**: Complete Venmo payment workflow for seamless transactions
-- **QR Code Upload**: Object storage system for driver QR code uploads with proper security
+- **Venmo Username**: Simple username-based payment system (QR codes removed)
 - **Payment Amounts**: Riders specify payment amounts during ride requests
 - **Payment Display**: Comprehensive payment information shown throughout ride lifecycle
 - **Mobile Integration**: Direct Venmo app links for quick payment processing
@@ -62,7 +62,7 @@ Preferred communication style: Simple, everyday language.
 - **Schedule Management**: Time-based availability scheduling for weekly patterns
 - **Request Handling**: Accept/decline ride requests
 - **Simplified Status Model**: No online/offline tracking; only "Accepting Rides" toggle and schedule-based availability
-- **Venmo Payment Setup**: Drivers can add Venmo usernames and upload QR codes for easy payment collection
+- **Venmo Payment Setup**: Drivers can add Venmo usernames for easy payment collection
 
 ### Ride Request System
 - **Code-Based Booking**: Riders use driver codes to request rides
@@ -76,7 +76,7 @@ Preferred communication style: Simple, everyday language.
 - **Simplified Availability**: Changed from "Available/Unavailable" to "Accepting Rides/Not Accepting Rides" model
 - **Schedule-Only Unavailability**: Removed online/offline status; unavailability determined purely by weekly schedule
 - **Persistent Role State**: Rider/Driver toggle state preserved across page refreshes using localStorage
-- **Venmo Payment Integration**: Complete payment workflow with QR code uploads, payment amount specification, and seamless Venmo app integration
+- **Venmo Payment Integration**: Complete payment workflow with username-based payments, payment amount specification, and seamless Venmo app integration
 
 ## Data Flow
 
