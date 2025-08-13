@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { VenmoPaymentInfo } from "@/components/venmo-payment-info";
 import { MapPin, Navigation, Phone, X, DollarSign } from "lucide-react";
 import type { RideRequestWithDetails } from "@shared/schema";
 
@@ -189,6 +190,17 @@ export default function MyRideRequests() {
                     </Button>
                   )}
                 </div>
+
+                {/* Show Venmo Payment Info for accepted/active rides */}
+                {['accepted', 'on_my_way', 'in_progress'].includes(request.status) && (
+                  <div className="mt-4 pt-4 border-t border-gray-200">
+                    <VenmoPaymentInfo 
+                      venmoUsername={request.driver.venmoUsername || undefined}
+                      paymentAmount={request.offeredPayment || undefined}
+                      driverName={request.driver.user.displayName || request.driver.user.email || 'Driver'}
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -77,7 +77,10 @@ export default function RideRequestForm() {
       return;
     }
 
-    submitRequestMutation.mutate(formData);
+    submitRequestMutation.mutate({
+      ...formData,
+      offeredPayment: formData.offeredPayment ? `$${formData.offeredPayment}` : ''
+    });
   };
 
   const handleInputChange = (field: string, value: string) => {

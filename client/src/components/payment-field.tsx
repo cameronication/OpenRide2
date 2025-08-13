@@ -12,8 +12,8 @@ export function PaymentField({ value, onChange, disabled }: PaymentFieldProps) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let inputValue = e.target.value;
     
-    // Remove any non-digit/non-decimal characters except for $ at the beginning
-    inputValue = inputValue.replace(/[^$\d.]/g, '');
+    // Remove any non-digit/non-decimal characters 
+    inputValue = inputValue.replace(/[^\d.]/g, '');
     
     // Ensure only one decimal point
     const parts = inputValue.split('.');
@@ -24,11 +24,6 @@ export function PaymentField({ value, onChange, disabled }: PaymentFieldProps) {
     // Limit to 2 decimal places
     if (parts[1] && parts[1].length > 2) {
       inputValue = parts[0] + '.' + parts[1].substring(0, 2);
-    }
-    
-    // Add $ at the beginning if not present and there's a value
-    if (inputValue && !inputValue.startsWith('$')) {
-      inputValue = '$' + inputValue;
     }
     
     onChange(inputValue);
@@ -43,7 +38,7 @@ export function PaymentField({ value, onChange, disabled }: PaymentFieldProps) {
         <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           id="payment-amount"
-          placeholder="$15.00"
+          placeholder="15.00"
           value={value}
           onChange={handleChange}
           disabled={disabled}

@@ -98,7 +98,7 @@ export default function RideRequestForm() {
         requestedDate,
         requestedTime,
         notes,
-        offeredPayment,
+        offeredPayment: offeredPayment ? `$${offeredPayment}` : undefined,
       });
     },
     onSuccess: () => {
@@ -441,6 +441,18 @@ export default function RideRequestForm() {
             onChange={setOfferedPayment}
             disabled={submitRequestMutation.isPending}
           />
+
+          {/* Show Driver Venmo Info */}
+          {selectedDriver?.driver.venmoUsername && (
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-sm text-blue-800 font-medium">
+                Payment Info: {selectedDriver.driver.user.displayName || selectedDriver.driver.user.email}'s Venmo
+              </p>
+              <p className="text-sm text-blue-600">
+                @{selectedDriver.driver.venmoUsername}
+              </p>
+            </div>
+          )}
 
           {/* Notes */}
           <div className="space-y-2">
