@@ -117,6 +117,11 @@ export default function RideHistory({ userType }: RideHistoryProps) {
                   </div>
                   <div className="text-right flex flex-col items-end gap-2">
                     {getStatusBadge(request.status)}
+                    {request.offeredPayment && (
+                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                        {request.offeredPayment}
+                      </Badge>
+                    )}
                     {request.status === 'completed' && (
                       <p className="text-sm text-gray-500 mt-1">
                         {Math.floor(Math.random() * 30 + 10)} min

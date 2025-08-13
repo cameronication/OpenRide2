@@ -105,6 +105,7 @@ export default function RideHistoryFull({ userType }: RideHistoryFullProps) {
         getDisplayName(otherUser),
         request.pickupAddress,
         request.dropoffAddress,
+        request.offeredPayment || '',
         request.notes || ''
       ];
     });
@@ -320,6 +321,11 @@ export default function RideHistoryFull({ userType }: RideHistoryFullProps) {
                         
                         <div className="flex items-center gap-2">
                           {getStatusBadge(request.status)}
+                          {request.offeredPayment && (
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                              {request.offeredPayment}
+                            </Badge>
+                          )}
                           <Button
                             size="sm"
                             variant="outline"
