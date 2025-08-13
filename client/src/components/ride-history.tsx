@@ -108,6 +108,11 @@ export default function RideHistory({ userType }: RideHistoryProps) {
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-gray-900">{getDisplayName(otherUser)}</p>
+                    {userType === 'rider' && request.driver.venmoUsername && (
+                      <p className="text-sm text-green-600 font-medium">
+                        Venmo: {request.driver.venmoUsername}
+                      </p>
+                    )}
                     <p className="text-sm text-gray-500">
                       {new Date(request.createdAt!).toLocaleDateString()}
                     </p>

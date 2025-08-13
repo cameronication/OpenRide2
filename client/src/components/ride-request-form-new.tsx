@@ -311,7 +311,7 @@ export default function RideRequestForm() {
                       </Avatar>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="font-medium text-sm truncate">
+                          <span className="font-medium text-sm truncate text-black">
                             {saved.driver.user.displayName || saved.driver.user.email || 'Driver'}
                           </span>
                           {saved.driver.isManuallyAvailable ? (
@@ -324,11 +324,8 @@ export default function RideRequestForm() {
                             </Badge>
                           )}
                         </div>
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <div className="flex items-center justify-between text-xs text-gray-700">
                           <span>Code: {saved.driver.driverCode}</span>
-                          {saved.driver.venmoUsername && (
-                            <span className="text-green-600 font-medium">💳 @{saved.driver.venmoUsername}</span>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -450,10 +447,10 @@ export default function RideRequestForm() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-green-800 font-medium">
-                    💳 Payment Method
+                    Payment Method
                   </p>
                   <p className="text-xl text-green-700 font-bold">
-                    @{selectedDriver.driver.venmoUsername}
+                    {selectedDriver.driver.venmoUsername}
                   </p>
                   <p className="text-xs text-green-600 mt-1">
                     Send payment via Venmo app

@@ -29,12 +29,12 @@ export function VenmoPaymentInfo({
   const openVenmoApp = () => {
     if (venmoUsername) {
       // Try to open Venmo app with username
-      const venmoUrl = `venmo://paycharge?txn=pay&recipients=${venmoUsername.replace('@', '')}${paymentAmount ? `&amount=${paymentAmount.replace('$', '')}` : ''}`;
+      const venmoUrl = `venmo://paycharge?txn=pay&recipients=${venmoUsername}${paymentAmount ? `&amount=${paymentAmount.replace('$', '')}` : ''}`;
       window.location.href = venmoUrl;
       
       // Fallback to web version after a delay
       setTimeout(() => {
-        const webUrl = `https://venmo.com/${venmoUsername.replace('@', '')}`;
+        const webUrl = `https://venmo.com/${venmoUsername}`;
         window.open(webUrl, '_blank');
       }, 1000);
     }

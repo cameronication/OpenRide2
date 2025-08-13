@@ -140,6 +140,11 @@ export default function MyRideRequests() {
                     <p className="text-sm text-gray-600">
                       Driver: {request.driver.user.displayName || request.driver.user.email} ({request.driver.driverCode})
                     </p>
+                    {request.driver.venmoUsername && (
+                      <p className="text-sm text-green-600 font-medium">
+                        Venmo: {request.driver.venmoUsername}
+                      </p>
+                    )}
                     <p className="text-sm text-gray-600">
                       {new Date(`${request.requestedDate}T${request.requestedTime}`).toLocaleDateString()} at{' '}
                       {new Date(`${request.requestedDate}T${request.requestedTime}`).toLocaleTimeString([], { 
@@ -197,8 +202,8 @@ export default function MyRideRequests() {
                     <div className="bg-green-50 border border-green-200 rounded-lg p-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm text-green-800 font-medium">💳 Send Payment via Venmo</p>
-                          <p className="text-lg text-green-700 font-bold">@{request.driver.venmoUsername}</p>
+                          <p className="text-sm text-green-800 font-medium">Send Payment via Venmo</p>
+                          <p className="text-lg text-green-700 font-bold">{request.driver.venmoUsername}</p>
                           {request.offeredPayment && (
                             <p className="text-sm text-green-600">Amount: {request.offeredPayment}</p>
                           )}

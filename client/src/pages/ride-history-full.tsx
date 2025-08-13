@@ -303,6 +303,11 @@ export default function RideHistoryFull({ userType }: RideHistoryFullProps) {
                           </Avatar>
                           <div>
                             <p className="font-semibold text-lg">{getDisplayName(otherUser)}</p>
+                            {userType === 'rider' && request.driver.venmoUsername && (
+                              <p className="text-sm text-green-600 font-medium">
+                                Venmo: {request.driver.venmoUsername}
+                              </p>
+                            )}
                             <div className="flex items-center gap-4 text-sm text-muted-foreground">
                               <span className="flex items-center gap-1">
                                 <Calendar className="h-3 w-3" />
