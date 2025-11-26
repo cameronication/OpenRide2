@@ -39,6 +39,7 @@ export function getSession() {
     cookie: {
       httpOnly: true,
       secure: true,
+      sameSite: "lax",
       maxAge: sessionTtl,
     },
   });
@@ -66,9 +67,6 @@ async function upsertUser(
     id: claims["sub"],
     email: claims["email"],
     displayName,
-    firstName: claims["first_name"],
-    lastName: claims["last_name"],
-    profileImageUrl: claims["profile_image_url"],
     photoUrl: claims["profile_image_url"],
   });
 }

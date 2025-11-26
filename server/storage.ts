@@ -25,8 +25,8 @@ export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  updateUserPhone(userId: string, phoneNumber: string): Promise<User>;
-  updateUserName(userId: string, displayName: string): Promise<User>;
+  updateUserPhone(userId: string, phoneNumber: string): Promise<User | undefined>;
+  updateUserName(userId: string, displayName: string): Promise<User | undefined>;
   
   // Driver operations
   getDriverByUserId(userId: string): Promise<DriverWithUser | undefined>;
