@@ -24,14 +24,16 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table - for Firebase Auth
+// User storage table - for Replit Auth
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().notNull(), // Firebase UID
-  email: varchar("email").unique(),
+  id: varchar("id").primaryKey().notNull(), // Replit user ID
+  email: varchar("email"),
   displayName: varchar("display_name"),
   photoUrl: varchar("photo_url"),
-  phoneNumber: varchar("phone_number"), // Required for calling functionality
-  firebaseUid: varchar("firebase_uid"),
+  phoneNumber: varchar("phone_number"),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

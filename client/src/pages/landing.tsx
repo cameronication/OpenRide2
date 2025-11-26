@@ -1,30 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Car, Users, Shield, Clock } from "lucide-react";
-import AuthForm from "@/components/auth-form";
-import { useState } from "react";
 
 export default function Landing() {
-  const [showAuth, setShowAuth] = useState(false);
-
-  if (showAuth) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md">
-          <AuthForm />
-          <div className="text-center mt-4">
-            <Button
-              variant="ghost"
-              onClick={() => setShowAuth(false)}
-              className="text-sm text-gray-600"
-            >
-              ← Back to landing page
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const handleLogin = () => {
+    window.location.href = "/api/login";
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -36,8 +17,9 @@ export default function Landing() {
               <h1 className="text-2xl font-bold text-primary">OpenRide</h1>
             </div>
             <Button 
-              onClick={() => setShowAuth(true)}
+              onClick={handleLogin}
               className="openride-primary-btn"
+              data-testid="button-signin"
             >
               Sign In
             </Button>
@@ -57,8 +39,9 @@ export default function Landing() {
           </p>
           <Button 
             size="lg"
-            onClick={() => setShowAuth(true)}
+            onClick={handleLogin}
             className="openride-primary-btn text-lg px-8 py-3"
+            data-testid="button-getstarted"
           >
             Get Started
           </Button>

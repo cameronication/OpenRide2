@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupFirebaseAuth, verifyFirebaseToken } from "./firebaseAuth";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertDriverSchema, insertRideRequestSchema, drivers, users, driverSchedules, rideRequests } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
@@ -9,13 +9,31 @@ import { z } from "zod";
 
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Setup Firebase auth
-  await setupFirebaseAuth(app);
+  // Setup Replit auth
+  await setupAuth(app);
+
+  // Auth endpoint to get current user
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).json({ message: 'Failed to fetch user' });
+    }
+  });
 
   // Driver routes
-  app.get('/api/driver/profile', verifyFirebaseToken, async (req: any, res) => {
+  app.get('/api/driver/profile', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const driver = await storage.getDriverByUserId(userId);
       
       if (!driver) {
@@ -29,9 +47,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/driver/create', verifyFirebaseToken, async (req: any, res) => {
+  app.post('/api/driver/create', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       
       // Check if driver already exists
       const existingDriver = await storage.getDriverByUserId(userId);
@@ -54,9 +75,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/driver/availability', verifyFirebaseToken, async (req: any, res) => {
+  app.patch('/api/driver/availability', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const { isAvailable } = req.body;
       
       const driver = await storage.getDriverByUserId(userId);
@@ -72,9 +96,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/driver/schedules', verifyFirebaseToken, async (req: any, res) => {
+  app.get('/api/driver/schedules', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const driver = await storage.getDriverByUserId(userId);
       
       if (!driver) {
@@ -89,9 +116,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/driver/schedules', verifyFirebaseToken, async (req: any, res) => {
+  app.post('/api/driver/schedules', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const { schedules } = req.body;
       
       if (!schedules || !Array.isArray(schedules)) {
@@ -112,9 +142,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Saved drivers routes
-  app.get('/api/saved-drivers', verifyFirebaseToken, async (req: any, res) => {
+  app.get('/api/saved-drivers', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       console.log(`Fetching saved drivers for user: ${userId}`);
       const savedDrivers = await storage.getSavedDrivers(userId);
       console.log(`Found ${savedDrivers.length} saved drivers for user ${userId}`);
@@ -125,8 +158,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/saved-drivers', verifyFirebaseToken, async (req: any, res) => {
+  app.post('/api/saved-drivers', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const { driverCode } = req.body;
       
       if (!driverCode) {
@@ -140,7 +177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check if already saved
-      const existingSaved = await storage.getSavedDrivers(req.user.uid);
+      const existingSaved = await storage.getSavedDrivers(userId);
       const alreadySaved = existingSaved.some(saved => saved.driverId === driver.id);
       
       if (alreadySaved) {
@@ -148,7 +185,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const savedDriver = await storage.saveDriver({
-        riderId: req.user.uid,
+        riderId: userId,
         driverId: driver.id,
       });
       
@@ -159,9 +196,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/saved-drivers/:driverId', verifyFirebaseToken, async (req: any, res) => {
+  app.delete('/api/saved-drivers/:driverId', isAuthenticated, async (req: any, res) => {
     try {
-      await storage.removeSavedDriver(req.user.uid, req.params.driverId);
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
+      await storage.removeSavedDriver(userId, req.params.driverId);
       res.json({ success: true });
     } catch (error) {
       console.error("Error removing saved driver:", error);
@@ -169,9 +210,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/driver/requests', verifyFirebaseToken, async (req: any, res) => {
+  app.get('/api/driver/requests', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const driver = await storage.getDriverByUserId(userId);
       
       if (!driver) {
@@ -246,7 +290,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Check driver availability
-  app.post('/api/drivers/check-availability', verifyFirebaseToken, async (req: any, res) => {
+  app.post('/api/drivers/check-availability', isAuthenticated, async (req: any, res) => {
     try {
       const { driverId, requestedDate, requestedTime } = req.body;
       
@@ -286,9 +330,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Ride request routes
-  app.post('/api/rides/request', verifyFirebaseToken, async (req: any, res) => {
+  app.post('/api/rides/request', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       
       const requestData = insertRideRequestSchema.parse({
         ...req.body,
@@ -332,9 +379,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/rides/my-requests', verifyFirebaseToken, async (req: any, res) => {
+  app.get('/api/rides/my-requests', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const requests = await storage.getRideRequestsByRiderId(userId);
       res.json(requests);
     } catch (error) {
@@ -343,8 +393,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/rides/:requestId/status', verifyFirebaseToken, async (req: any, res) => {
+  app.patch('/api/rides/:requestId/status', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const { requestId } = req.params;
       const { status } = req.body;
       
@@ -355,11 +409,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Special validation for 'in_progress' status - only one active ride allowed per driver
       if (status === 'in_progress') {
-        const userId = req.user?.uid;
-        if (!userId) {
-          return res.status(401).json({ message: "User not authenticated" });
-        }
-
         // Get driver profile
         const driver = await db.select().from(drivers).where(eq(drivers.userId, userId)).limit(1);
         if (driver.length === 0) {
@@ -390,7 +439,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/rides/:requestId', verifyFirebaseToken, async (req: any, res) => {
+  app.get('/api/rides/:requestId', isAuthenticated, async (req: any, res) => {
     try {
       const { requestId } = req.params;
       const request = await storage.getRideRequest(requestId);
@@ -407,9 +456,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user profile
-  app.get('/api/user/profile', verifyFirebaseToken, async (req: any, res) => {
+  app.get('/api/user/profile', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -424,15 +476,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update user phone number
-  app.patch('/api/user/phone', verifyFirebaseToken, async (req: any, res) => {
+  app.patch('/api/user/phone', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const { phoneNumber } = req.body;
       
       if (!phoneNumber) {
         return res.status(400).json({ message: "Phone number is required" });
       }
 
-      const user = await storage.updateUserPhone(req.user?.uid || '', phoneNumber);
+      const user = await storage.updateUserPhone(userId, phoneNumber);
       res.json(user);
     } catch (error) {
       console.error("Error updating phone number:", error);
@@ -441,15 +497,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update user display name
-  app.patch('/api/user/name', verifyFirebaseToken, async (req: any, res) => {
+  app.patch('/api/user/name', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const { displayName } = req.body;
       
       if (!displayName) {
         return res.status(400).json({ message: "Display name is required" });
       }
 
-      const user = await storage.updateUserName(req.user?.uid || '', displayName);
+      const user = await storage.updateUserName(userId, displayName);
       res.json(user);
     } catch (error) {
       console.error("Error updating display name:", error);
@@ -457,75 +517,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Geocoding and routing routes
-  app.get('/api/geocode/search', async (req, res) => {
-    try {
-      const { q } = req.query;
-      
-      if (!q || typeof q !== 'string') {
-        return res.status(400).json({ message: "Query parameter 'q' is required" });
-      }
-
-      const response = await fetch(
-        `https://api.openrouteservice.org/geocode/search?api_key=${process.env.OPENROUTESERVICE_API_KEY}&text=${encodeURIComponent(q)}&size=5`,
-        {
-          headers: {
-            'Accept': 'application/json',
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`OpenRouteService API error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      res.json(data);
-    } catch (error) {
-      console.error("Error in geocode search:", error);
-      res.status(500).json({ message: "Failed to search addresses" });
-    }
-  });
-
-  app.post('/api/geocode/route', async (req, res) => {
-    try {
-      const { start, end } = req.body;
-      
-      if (!start || !end || !Array.isArray(start) || !Array.isArray(end)) {
-        return res.status(400).json({ message: "Start and end coordinates are required" });
-      }
-
-      const response = await fetch(
-        `https://api.openrouteservice.org/v2/directions/driving-car?api_key=${process.env.OPENROUTESERVICE_API_KEY}`,
-        {
-          method: 'POST',
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            coordinates: [start, end],
-            format: 'geojson',
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`OpenRouteService API error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      res.json(data);
-    } catch (error) {
-      console.error("Error calculating route:", error);
-      res.status(500).json({ message: "Failed to calculate route" });
-    }
-  });
-
   // Venmo integration routes
-  app.patch('/api/driver/venmo', verifyFirebaseToken, async (req: any, res) => {
+  app.patch('/api/driver/venmo', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.uid;
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
       const { venmoUsername } = req.body;
       
       const driver = await storage.getDriverByUserId(userId);
