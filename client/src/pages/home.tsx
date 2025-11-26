@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import DriverDashboard from "@/components/driver-dashboard";
 import RiderDashboard from "@/components/rider-dashboard";
@@ -11,7 +11,7 @@ import type { User } from "@shared/schema";
 type UserRole = 'driver' | 'rider';
 
 export default function Home() {
-  const { user, isLoading } = useFirebaseAuth();
+  const { user, isLoading } = useAuth();
   const [userRole, setUserRole] = useState<UserRole>(() => {
     // Persist role state across page refreshes
     const savedRole = localStorage.getItem('openride-user-role');
@@ -24,7 +24,7 @@ export default function Home() {
     retry: false,
   });
 
-  // Check if user needs to add phone number (displayName comes from Firebase signup)
+  // Check if user needs to add phone number
   const needsPhoneNumber = userData && !userData.phoneNumber;
 
   // Show phone number setup if user hasn't added their phone number
@@ -81,8 +81,9 @@ export default function Home() {
                       ? 'bg-white text-primary shadow-sm'
                       : 'text-gray-600 hover:text-gray-800'
                   }`}
+                  data-testid="button-role-rider"
                 >
-                  <i className="fas fa-user mr-2"></i>Rider
+                  Rider
                 </button>
                 <button
                   onClick={() => handleRoleChange('driver')}
@@ -91,8 +92,9 @@ export default function Home() {
                       ? 'bg-white text-primary shadow-sm'
                       : 'text-gray-600 hover:text-gray-800'
                   }`}
+                  data-testid="button-role-driver"
                 >
-                  <i className="fas fa-car mr-2"></i>Driver
+                  Driver
                 </button>
               </div>
               

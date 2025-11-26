@@ -57,12 +57,19 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
+  // Build display name from first + last name
+  const firstName = claims["first_name"] || "";
+  const lastName = claims["last_name"] || "";
+  const displayName = [firstName, lastName].filter(Boolean).join(" ") || claims["email"];
+  
   await storage.upsertUser({
     id: claims["sub"],
     email: claims["email"],
+    displayName,
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
+    photoUrl: claims["profile_image_url"],
   });
 }
 

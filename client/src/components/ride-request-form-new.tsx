@@ -34,7 +34,6 @@ interface SavedDriverWithDetails {
       email: string;
       displayName: string;
       photoUrl: string | null;
-      firebaseUid: string | null;
       createdAt: string;
       updatedAt: string;
     };

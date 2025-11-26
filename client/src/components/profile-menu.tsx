@@ -7,8 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
-import { logOut } from "@/lib/firebase";
+import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { User2, Car, Trash2, Plus, LogOut, Phone, Edit2, Save, X } from "lucide-react";
@@ -30,7 +29,6 @@ interface SavedDriverWithDetails {
       email: string;
       displayName: string;
       photoUrl: string | null;
-      firebaseUid: string | null;
       createdAt: string;
       updatedAt: string;
     };
@@ -38,7 +36,7 @@ interface SavedDriverWithDetails {
 }
 
 export default function ProfileMenu() {
-  const { user } = useFirebaseAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [showAddDriver, setShowAddDriver] = useState(false);
@@ -48,7 +46,7 @@ export default function ProfileMenu() {
   const [editPhone, setEditPhone] = useState("");
 
   // Fetch user profile data (including phone number from database)
-  const { data: userProfile } = useQuery({
+  const { data: userProfile } = useQuery<{ phoneNumber?: string; displayName?: string }>({
     queryKey: ["/api/user/profile"],
     enabled: !!user,
     retry: false,
@@ -59,7 +57,6 @@ export default function ProfileMenu() {
     queryKey: ["/api/saved-drivers"],
     enabled: !!user,
     staleTime: 0, // Always fetch fresh data
-    cacheTime: 0, // Don't cache the data
   });
 
   // Update user profile mutation
@@ -76,6 +73,7 @@ export default function ProfileMenu() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/profile"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       setIsEditing(false);
       toast({
         title: "Profile Updated",
@@ -136,20 +134,7 @@ export default function ProfileMenu() {
   });
 
   const handleSignOut = async () => {
-    try {
-      await logOut();
-      toast({
-        title: "Signed Out",
-        description: "You have been successfully signed out",
-      });
-      setIsOpen(false);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to sign out",
-        variant: "destructive",
-      });
-    }
+    window.location.href = "/api/logout";
   };
 
   const handleAddDriver = () => {
@@ -202,10 +187,10 @@ export default function ProfileMenu() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="h-8 w-8 rounded-full p-0">
+        <Button variant="ghost" className="h-8 w-8 rounded-full p-0" data-testid="button-profile">
           <Avatar className="h-8 w-8">
             <AvatarImage 
-              src={user?.photoURL || undefined} 
+              src={user?.photoUrl || user?.profileImageUrl || undefined} 
               alt={`${user?.displayName || 'User'}'s profile`}
               className="object-cover"
             />
@@ -233,7 +218,7 @@ export default function ProfileMenu() {
               <div className="flex items-center gap-3">
                 <Avatar className="h-12 w-12">
                   <AvatarImage 
-                    src={user?.photoURL || undefined} 
+                    src={user?.photoUrl || user?.profileImageUrl || undefined} 
                     alt={`${user?.displayName || 'User'}'s profile`}
                     className="object-cover"
                   />
@@ -249,12 +234,14 @@ export default function ProfileMenu() {
                         onChange={(e) => setEditName(e.target.value)}
                         placeholder="Display name"
                         className="h-8"
+                        data-testid="input-edit-name"
                       />
                       <Input
                         value={editPhone}
                         onChange={(e) => setEditPhone(e.target.value)}
                         placeholder="Phone number"
                         className="h-8"
+                        data-testid="input-edit-phone"
                       />
                     </div>
                   ) : (
@@ -275,6 +262,7 @@ export default function ProfileMenu() {
                         variant="outline"
                         onClick={handleSaveProfile}
                         disabled={updateProfileMutation.isPending}
+                        data-testid="button-save-profile"
                       >
                         <Save className="h-4 w-4" />
                       </Button>
@@ -283,6 +271,7 @@ export default function ProfileMenu() {
                         variant="outline"
                         onClick={handleCancelEdit}
                         disabled={updateProfileMutation.isPending}
+                        data-testid="button-cancel-edit"
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -292,6 +281,7 @@ export default function ProfileMenu() {
                       size="sm"
                       variant="outline"
                       onClick={handleEditProfile}
+                      data-testid="button-edit-profile"
                     >
                       <Edit2 className="h-4 w-4" />
                     </Button>
@@ -314,6 +304,7 @@ export default function ProfileMenu() {
                 variant="outline"
                 size="sm"
                 onClick={() => setShowAddDriver(true)}
+                data-testid="button-add-driver"
               >
                 <Plus className="h-4 w-4 mr-1" />
                 Add Driver
@@ -352,6 +343,7 @@ export default function ProfileMenu() {
                       size="sm"
                       onClick={() => removeDriverMutation.mutate(saved.driverId)}
                       disabled={removeDriverMutation.isPending}
+                      data-testid={`button-remove-driver-${saved.driverId}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -367,7 +359,7 @@ export default function ProfileMenu() {
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg">Add New Driver</CardTitle>
                 <CardDescription>
-                  Enter the driver's 8-character code to add them to your list
+                  Enter the driver's code to add them to your list
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -375,10 +367,11 @@ export default function ProfileMenu() {
                   <Label htmlFor="driver-code">Driver Code</Label>
                   <Input
                     id="driver-code"
-                    placeholder="Enter 8-character code"
+                    placeholder="Enter driver code"
                     value={driverCode}
                     onChange={(e) => setDriverCode(e.target.value.toUpperCase())}
                     maxLength={8}
+                    data-testid="input-driver-code"
                   />
                 </div>
                 <div className="flex gap-2">
@@ -386,6 +379,7 @@ export default function ProfileMenu() {
                     onClick={handleAddDriver}
                     disabled={addDriverMutation.isPending}
                     className="flex-1"
+                    data-testid="button-confirm-add-driver"
                   >
                     {addDriverMutation.isPending ? "Adding..." : "Add Driver"}
                   </Button>
@@ -395,6 +389,7 @@ export default function ProfileMenu() {
                       setShowAddDriver(false);
                       setDriverCode("");
                     }}
+                    data-testid="button-cancel-add-driver"
                   >
                     Cancel
                   </Button>
@@ -410,7 +405,9 @@ export default function ProfileMenu() {
             variant="outline"
             onClick={handleSignOut}
             className="w-full"
+            data-testid="button-signout"
           >
+            <LogOut className="h-4 w-4 mr-2" />
             Sign Out
           </Button>
         </div>

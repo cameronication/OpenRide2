@@ -25,6 +25,8 @@ export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUserPhone(userId: string, phoneNumber: string): Promise<User>;
+  updateUserName(userId: string, displayName: string): Promise<User>;
   
   // Driver operations
   getDriverByUserId(userId: string): Promise<DriverWithUser | undefined>;
@@ -37,6 +39,7 @@ export interface IStorage {
   getDriverSchedules(driverId: string): Promise<DriverSchedule[]>;
   upsertDriverSchedule(schedule: InsertDriverSchedule): Promise<DriverSchedule>;
   deleteDriverSchedule(scheduleId: string): Promise<void>;
+  updateDriverSchedules(driverId: string, schedules: any[]): Promise<void>;
   
   // Ride request operations
   createRideRequest(request: InsertRideRequest): Promise<RideRequest>;
