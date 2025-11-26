@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -11,6 +12,16 @@ import RideHistoryFull from "@/pages/ride-history-full";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
+
+  // Force refetch after successful Replit Auth callback
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('authenticated')) {
+      // Clear the query param and refetch user
+      window.history.replaceState({}, document.title, window.location.pathname);
+      queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
+    }
+  }, []);
 
   if (isLoading) {
     return (
