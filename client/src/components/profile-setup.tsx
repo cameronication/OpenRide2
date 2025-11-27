@@ -21,11 +21,9 @@ export default function ProfileSetup({ onComplete, userName }: ProfileSetupProps
 
   const setupProfileMutation = useMutation({
     mutationFn: async (phoneNumber: string) => {
-      // Only update phone number since display name is already set from Firebase
       await apiRequest("PATCH", "/api/user/phone", { phoneNumber });
     },
     onSuccess: () => {
-      // Invalidate user profile cache to refetch updated data
       queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
       
       toast({
@@ -40,9 +38,6 @@ export default function ProfileSetup({ onComplete, userName }: ProfileSetupProps
   });
 
   const validatePhoneNumber = (phone: string) => {
-    // More flexible phone number validation
-    // Accepts numbers with optional + prefix, and digits 0-9
-    // Minimum 7 digits, maximum 15 digits
     const phoneRegex = /^[\+]?[\d]{7,15}$/;
     return phoneRegex.test(phone.replace(/[\s\-\(\)\.]/g, ''));
   };
@@ -82,7 +77,7 @@ export default function ProfileSetup({ onComplete, userName }: ProfileSetupProps
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number *</Label>
+              <Label htmlFor="phone">Phone Number</Label>
               <Input
                 id="phone"
                 type="tel"
@@ -92,6 +87,7 @@ export default function ProfileSetup({ onComplete, userName }: ProfileSetupProps
                 className={error ? "border-destructive" : ""}
                 autoComplete="tel"
                 autoFocus
+                data-testid="input-phone"
               />
             </div>
 
@@ -109,13 +105,25 @@ export default function ProfileSetup({ onComplete, userName }: ProfileSetupProps
               </AlertDescription>
             </Alert>
 
-            <Button 
-              type="submit" 
-              className="w-full"
-              disabled={setupProfileMutation.isPending}
-            >
-              {setupProfileMutation.isPending ? "Adding..." : "Add Phone Number"}
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                type="submit" 
+                className="flex-1"
+                disabled={setupProfileMutation.isPending}
+                data-testid="button-add-phone"
+              >
+                {setupProfileMutation.isPending ? "Adding..." : "Add Phone Number"}
+              </Button>
+              <Button 
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={onComplete}
+                data-testid="button-skip-phone"
+              >
+                Skip
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
