@@ -43,14 +43,7 @@ export default function ProfileMenu() {
   const [driverCode, setDriverCode] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
-  const [editPhone, setEditPhone] = useState("");
 
-  // Fetch user profile data (including phone number from database)
-  const { data: userProfile } = useQuery<{ phoneNumber?: string; displayName?: string }>({
-    queryKey: ["/api/user/profile"],
-    enabled: !!user,
-    retry: false,
-  });
 
   // Fetch saved drivers
   const { data: savedDrivers = [], isLoading: loadingSavedDrivers } = useQuery<SavedDriverWithDetails[]>({
@@ -61,15 +54,10 @@ export default function ProfileMenu() {
 
   // Update user profile mutation
   const updateProfileMutation = useMutation({
-    mutationFn: async (data: { displayName?: string; phoneNumber?: string }) => {
-      const requests = [];
+    mutationFn: async (data: { displayName?: string }) => {
       if (data.displayName !== undefined) {
-        requests.push(apiRequest("PATCH", "/api/user/name", { displayName: data.displayName }));
+        await apiRequest("PATCH", "/api/user/name", { displayName: data.displayName });
       }
-      if (data.phoneNumber !== undefined) {
-        requests.push(apiRequest("PATCH", "/api/user/phone", { phoneNumber: data.phoneNumber }));
-      }
-      return Promise.all(requests);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/profile"] });
@@ -155,22 +143,12 @@ export default function ProfileMenu() {
 
   const handleEditProfile = () => {
     setEditName(user?.displayName || "");
-    setEditPhone(userProfile?.phoneNumber || "");
     setIsEditing(true);
   };
 
   const handleSaveProfile = () => {
-    const updates: { displayName?: string; phoneNumber?: string } = {};
-    
     if (editName !== (user?.displayName || "")) {
-      updates.displayName = editName;
-    }
-    if (editPhone !== (userProfile?.phoneNumber || "")) {
-      updates.phoneNumber = editPhone;
-    }
-    
-    if (Object.keys(updates).length > 0) {
-      updateProfileMutation.mutate(updates);
+      updateProfileMutation.mutate({ displayName: editName });
     } else {
       setIsEditing(false);
     }
@@ -228,29 +206,17 @@ export default function ProfileMenu() {
                 </Avatar>
                 <div className="flex-1">
                   {isEditing ? (
-                    <div className="space-y-2">
-                      <Input
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        placeholder="Display name"
-                        className="h-8"
-                        data-testid="input-edit-name"
-                      />
-                      <Input
-                        value={editPhone}
-                        onChange={(e) => setEditPhone(e.target.value)}
-                        placeholder="Phone number"
-                        className="h-8"
-                        data-testid="input-edit-phone"
-                      />
-                    </div>
+                    <Input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      placeholder="Display name"
+                      className="h-8"
+                      data-testid="input-edit-name"
+                    />
                   ) : (
                     <>
                       <h3 className="font-medium">{user?.displayName || 'User'}</h3>
                       <p className="text-sm text-muted-foreground">{user?.email}</p>
-                      {userProfile?.phoneNumber && (
-                        <p className="text-sm text-muted-foreground">{userProfile.phoneNumber}</p>
-                      )}
                     </>
                   )}
                 </div>

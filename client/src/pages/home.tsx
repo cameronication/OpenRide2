@@ -1,12 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import DriverDashboard from "@/components/driver-dashboard";
 import RiderDashboard from "@/components/rider-dashboard";
 import ProfileMenu from "@/components/profile-menu";
-import ProfileSetup from "@/components/profile-setup";
-import { useQuery } from "@tanstack/react-query";
-import type { User } from "@shared/schema";
 
 type UserRole = 'driver' | 'rider';
 
@@ -17,26 +14,6 @@ export default function Home() {
     const savedRole = localStorage.getItem('openride-user-role');
     return (savedRole as UserRole) || 'rider';
   });
-  // Fetch user data 
-  const { data: userData } = useQuery<User>({
-    queryKey: ['/api/user/profile'],
-    enabled: !!user,
-    retry: false,
-  });
-
-  // Check if user needs to add phone number
-  const needsPhoneNumber = userData && !userData.phoneNumber;
-
-  // Show phone number setup if user hasn't added their phone number
-  if (needsPhoneNumber) {
-    return <ProfileSetup 
-      userName={userData.displayName || undefined}
-      onComplete={() => {
-        // Force refetch of user data after phone number is added
-        // The onComplete will be called after the mutation invalidates the cache
-      }} 
-    />;
-  }
 
 
 
