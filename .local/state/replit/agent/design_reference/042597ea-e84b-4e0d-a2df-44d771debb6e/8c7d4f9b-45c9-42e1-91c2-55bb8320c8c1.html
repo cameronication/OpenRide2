@@ -1,0 +1,711 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenRide - Peer-to-Peer Ride Sharing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af'
+                        },
+                        secondary: {
+                            50: '#ecfdf5',
+                            500: '#059669',
+                            600: '#047857'
+                        },
+                        accent: {
+                            500: '#ea580c',
+                            600: '#c2410c'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- @COMPONENT: AppContainer -->
+    <div class="min-h-screen bg-gray-50">
+        
+        <!-- @COMPONENT: Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <h1 class="text-2xl font-bold text-primary-600">OpenRide</h1>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <!-- @STATE: userRole:string = 'driver' | 'rider' -->
+                        <div class="flex bg-gray-100 rounded-lg p-1">
+                            <button data-role="rider" class="px-4 py-2 text-sm font-medium text-gray-600 rounded-md transition-colors">
+                                <i class="fas fa-user mr-2"></i>Rider
+                            </button>
+                            <button data-role="driver" class="px-4 py-2 text-sm font-medium bg-white text-primary-600 shadow-sm rounded-md transition-colors">
+                                <i class="fas fa-car mr-2"></i>Driver
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <button class="flex items-center text-sm bg-white rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                <!-- Default profile placeholder - use object-fit: cover for actual profile images -->
+                                <img class="h-8 w-8 rounded-full object-cover" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=64&h=64" alt="Profile" data-mock="true">
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <!-- @END_COMPONENT: Header -->
+
+        <!-- @COMPONENT: MainContent -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            
+            <!-- Driver Dashboard Section -->
+            <!-- @STATE: isDriverView:boolean = true -->
+            <div id="driver-dashboard" class="space-y-8">
+                
+                <!-- Availability Status Card -->
+                <!-- @COMPONENT: AvailabilityCard -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">Driver Status</h2>
+                        <!-- @STATE: isManuallyAvailable:boolean = true -->
+                        <div class="flex items-center space-x-3">
+                            <span class="text-sm font-medium text-gray-700">Available</span>
+                            <button data-event="click:toggleAvailability" class="relative inline-flex h-6 w-11 items-center rounded-full bg-secondary-500 transition-colors focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:ring-offset-2">
+                                <span class="sr-only">Toggle availability</span>
+                                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition translate-x-6"></span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Current Status -->
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 bg-secondary-500 rounded-full"></div>
+                                <span data-bind="availability.status" class="text-sm font-medium text-secondary-600">Online & Available</span>
+                            </div>
+                            
+                            <!-- Driver Code Display -->
+                            <div class="bg-primary-50 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-sm font-medium text-primary-700">Your Driver Code</p>
+                                        <p class="text-2xl font-bold text-primary-600 font-mono" data-bind="driver.code">DR7X9K</p>
+                                    </div>
+                                    <button data-event="click:copyDriverCode" class="flex items-center px-3 py-2 text-sm font-medium text-primary-600 bg-white border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors">
+                                        <i class="fas fa-copy mr-2"></i>Copy
+                                    </button>
+                                </div>
+                                <p class="text-xs text-primary-600 mt-2">Share this code with approved riders</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Weekly Schedule Summary -->
+                        <div class="space-y-4">
+                            <h3 class="text-sm font-medium text-gray-900">Weekly Schedule</h3>
+                            <div class="space-y-2">
+                                <!-- @MAP: weekDays.map(day => ( -->
+                                <div class="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                    <span class="text-sm font-medium text-gray-700" data-bind="day.name">Monday</span>
+                                    <span class="text-sm text-gray-600" data-bind="day.timeRange">9:00 AM - 5:00 PM</span>
+                                </div>
+                                <div class="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                    <span class="text-sm font-medium text-gray-700">Tuesday</span>
+                                    <span class="text-sm text-gray-600">9:00 AM - 5:00 PM</span>
+                                </div>
+                                <div class="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                                    <span class="text-sm font-medium text-gray-700">Wednesday</span>
+                                    <span class="text-sm text-gray-500">Not Available</span>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                            <button data-event="click:editSchedule" class="w-full mt-3 px-4 py-2 text-sm font-medium text-primary-600 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors">
+                                <i class="fas fa-edit mr-2"></i>Edit Schedule
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: AvailabilityCard -->
+
+                <!-- Pending Ride Requests -->
+                <!-- @COMPONENT: RideRequestsList -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">Ride Requests</h2>
+                        <span class="bg-accent-500 text-white text-xs font-medium px-2.5 py-1 rounded-full" data-bind="requests.pendingCount">2 Pending</span>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <!-- @MAP: rideRequests.map(request => ( -->
+                        <div class="border border-gray-200 rounded-lg p-4 hover:border-primary-300 transition-colors">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex items-center space-x-3">
+                                    <!-- Rider profile image -->
+                                    <img class="h-10 w-10 rounded-full object-cover" src="https://pixabay.com/get/geed5ca8559e0df089e9650d3ecb092f689193d69bea3e96a42497f560d1e53b531adbc276d9ab6c6ae4cd5dbe9039e7a751d2698f4d47594cdee1abbea959e0e_1280.jpg" alt="Rider profile" data-mock="true">
+                                    <div>
+                                        <p class="font-medium text-gray-900" data-bind="request.rider.name">Sarah Johnson</p>
+                                        <p class="text-sm text-gray-500" data-bind="request.requestedTime">Tomorrow at 2:30 PM</p>
+                                    </div>
+                                </div>
+                                <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-1 rounded-full">Pending</span>
+                            </div>
+                            
+                            <div class="space-y-3 mb-4">
+                                <div class="flex items-start space-x-3">
+                                    <i class="fas fa-circle text-secondary-500 text-xs mt-2"></i>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">Pickup</p>
+                                        <p class="text-sm text-gray-600" data-bind="request.pickup.address">123 Main Street, Downtown</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-3">
+                                    <i class="fas fa-map-marker-alt text-red-500 text-xs mt-2"></i>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">Drop-off</p>
+                                        <p class="text-sm text-gray-600" data-bind="request.dropoff.address">456 Oak Avenue, Westside</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex space-x-3">
+                                <button data-event="click:declineRequest" data-request-id="req_1" class="flex-1 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
+                                    <i class="fas fa-times mr-2"></i>Decline
+                                </button>
+                                <button data-event="click:acceptRequest" data-request-id="req_1" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-secondary-500 rounded-lg hover:bg-secondary-600 transition-colors">
+                                    <i class="fas fa-check mr-2"></i>Accept
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="border border-gray-200 rounded-lg p-4 hover:border-primary-300 transition-colors">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex items-center space-x-3">
+                                    <!-- Another rider profile image -->
+                                    <img class="h-10 w-10 rounded-full object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40" alt="Rider profile" data-mock="true">
+                                    <div>
+                                        <p class="font-medium text-gray-900">Mike Chen</p>
+                                        <p class="text-sm text-gray-500">Today at 6:00 PM</p>
+                                    </div>
+                                </div>
+                                <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-1 rounded-full">Pending</span>
+                            </div>
+                            
+                            <div class="space-y-3 mb-4">
+                                <div class="flex items-start space-x-3">
+                                    <i class="fas fa-circle text-secondary-500 text-xs mt-2"></i>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">Pickup</p>
+                                        <p class="text-sm text-gray-600">789 Pine Street, Northside</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-3">
+                                    <i class="fas fa-map-marker-alt text-red-500 text-xs mt-2"></i>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">Drop-off</p>
+                                        <p class="text-sm text-gray-600">Airport Terminal 2</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex space-x-3">
+                                <button data-event="click:declineRequest" data-request-id="req_2" class="flex-1 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
+                                    <i class="fas fa-times mr-2"></i>Decline
+                                </button>
+                                <button data-event="click:acceptRequest" data-request-id="req_2" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-secondary-500 rounded-lg hover:bg-secondary-600 transition-colors">
+                                    <i class="fas fa-check mr-2"></i>Accept
+                                </button>
+                            </div>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: RideRequestsList -->
+
+                <!-- Active Rides -->
+                <!-- @COMPONENT: ActiveRides -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-6">Active Rides</h2>
+                    
+                    <!-- @STATE: hasActiveRides:boolean = true -->
+                    <div class="border-l-4 border-primary-500 bg-primary-50 rounded-lg p-4">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <!-- Active rider profile -->
+                                <img class="h-10 w-10 rounded-full object-cover" src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40" alt="Active rider profile" data-mock="true">
+                                <div>
+                                    <p class="font-medium text-gray-900" data-bind="activeRide.rider.name">Emma Wilson</p>
+                                    <p class="text-sm text-primary-600 font-medium">En Route to Pickup</p>
+                                </div>
+                            </div>
+                            <span class="bg-primary-500 text-white text-xs font-medium px-2.5 py-1 rounded-full">Active</span>
+                        </div>
+                        
+                        <div class="space-y-3 mb-4">
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-circle text-secondary-500 text-xs mt-2"></i>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Pickup Location</p>
+                                    <p class="text-sm text-gray-600" data-bind="activeRide.pickup.address">567 Elm Street, Central District</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button data-event="click:copyAddress" class="p-2 text-xs text-primary-600 bg-white border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                    <button data-event="click:sendToMap" class="p-2 text-xs text-white bg-primary-500 rounded-lg hover:bg-primary-600 transition-colors">
+                                        <i class="fas fa-map"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-map-marker-alt text-red-500 text-xs mt-2"></i>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Drop-off Location</p>
+                                    <p class="text-sm text-gray-600" data-bind="activeRide.dropoff.address">890 Business Plaza, Financial District</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button data-event="click:copyAddress" class="p-2 text-xs text-primary-600 bg-white border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                    <button data-event="click:sendToMap" class="p-2 text-xs text-white bg-primary-500 rounded-lg hover:bg-primary-600 transition-colors">
+                                        <i class="fas fa-map"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Ride Progress Controls -->
+                        <!-- @STATE: rideStatus:string = 'en_route_to_pickup' -->
+                        <div class="flex space-x-3">
+                            <button data-event="click:markPickup" data-implementation="Update ride status to 'picked_up'" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-secondary-500 rounded-lg hover:bg-secondary-600 transition-colors">
+                                <i class="fas fa-user-check mr-2"></i>Confirm Pickup
+                            </button>
+                            <button data-event="click:contactRider" class="px-4 py-2 text-sm font-medium text-primary-600 bg-white border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors">
+                                <i class="fas fa-phone mr-2"></i>Call
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: ActiveRides -->
+
+                <!-- Recent Ride History -->
+                <!-- @COMPONENT: RideHistory -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">Recent Rides</h2>
+                        <button class="text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors">View All</button>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <!-- @MAP: recentRides.map(ride => ( -->
+                        <div class="flex items-center space-x-4 p-3 border border-gray-200 rounded-lg">
+                            <img class="h-10 w-10 rounded-full object-cover" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40" alt="Past rider profile" data-mock="true">
+                            <div class="flex-1 min-w-0">
+                                <p class="font-medium text-gray-900" data-bind="ride.rider.name">Alex Thompson</p>
+                                <p class="text-sm text-gray-500" data-bind="ride.completedAt">Yesterday at 3:45 PM</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-100 text-secondary-800">
+                                    Completed
+                                </span>
+                                <p class="text-sm text-gray-500 mt-1" data-bind="ride.duration">25 min</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-4 p-3 border border-gray-200 rounded-lg">
+                            <img class="h-10 w-10 rounded-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40" alt="Past rider profile" data-mock="true">
+                            <div class="flex-1 min-w-0">
+                                <p class="font-medium text-gray-900">Jessica Rivera</p>
+                                <p class="text-sm text-gray-500">Monday at 8:20 AM</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-100 text-secondary-800">
+                                    Completed
+                                </span>
+                                <p class="text-sm text-gray-500 mt-1">18 min</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-4 p-3 border border-gray-200 rounded-lg">
+                            <img class="h-10 w-10 rounded-full object-cover" src="https://images.unsplash.com/photo-1507591064344-4c6ce005b128?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40" alt="Past rider profile" data-mock="true">
+                            <div class="flex-1 min-w-0">
+                                <p class="font-medium text-gray-900">David Park</p>
+                                <p class="text-sm text-gray-500">Sunday at 7:15 PM</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                    Declined
+                                </span>
+                                <p class="text-sm text-gray-500 mt-1">—</p>
+                            </div>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: RideHistory -->
+            </div>
+
+            <!-- Rider Dashboard Section (Hidden by default, shown when rider mode selected) -->
+            <!-- @STATE: isRiderView:boolean = false -->
+            <div id="rider-dashboard" class="space-y-8 hidden">
+                
+                <!-- Request a Ride Card -->
+                <!-- @COMPONENT: RideRequestForm -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-6">Request a Ride</h2>
+                    
+                    <form data-event="submit:submitRideRequest" class="space-y-6">
+                        <!-- Driver Code Input -->
+                        <div>
+                            <label for="driverCode" class="block text-sm font-medium text-gray-700 mb-2">Driver Code</label>
+                            <input 
+                                type="text" 
+                                id="driverCode" 
+                                name="driverCode" 
+                                placeholder="Enter driver code (e.g., DR7X9K)"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                data-mock="true"
+                            >
+                            <p class="text-xs text-gray-500 mt-1">Ask your driver for their unique code</p>
+                        </div>
+                        
+                        <!-- Pickup Location -->
+                        <div>
+                            <label for="pickupLocation" class="block text-sm font-medium text-gray-700 mb-2">Pickup Location</label>
+                            <div class="relative">
+                                <input 
+                                    type="text" 
+                                    id="pickupLocation" 
+                                    name="pickupLocation"
+                                    placeholder="Enter pickup address"
+                                    class="w-full px-4 py-3 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                    data-mock="true"
+                                >
+                                <button type="button" data-event="click:useCurrentLocation" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                    <i class="fas fa-location-crosshairs text-gray-400 hover:text-primary-500 transition-colors"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Drop-off Location -->
+                        <div>
+                            <label for="dropoffLocation" class="block text-sm font-medium text-gray-700 mb-2">Drop-off Location</label>
+                            <input 
+                                type="text" 
+                                id="dropoffLocation" 
+                                name="dropoffLocation"
+                                placeholder="Enter destination address"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                data-mock="true"
+                            >
+                        </div>
+                        
+                        <!-- Date and Time -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="rideDate" class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                                <input 
+                                    type="date" 
+                                    id="rideDate" 
+                                    name="rideDate"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                    data-mock="true"
+                                >
+                            </div>
+                            <div>
+                                <label for="rideTime" class="block text-sm font-medium text-gray-700 mb-2">Time</label>
+                                <input 
+                                    type="time" 
+                                    id="rideTime" 
+                                    name="rideTime"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                    data-mock="true"
+                                >
+                            </div>
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <button 
+                            type="submit" 
+                            data-implementation="Validate form fields and submit ride request"
+                            class="w-full px-6 py-3 text-white bg-primary-500 rounded-lg font-medium hover:bg-primary-600 transition-colors"
+                        >
+                            <i class="fas fa-paper-plane mr-2"></i>Submit Request
+                        </button>
+                    </form>
+                </div>
+                <!-- @END_COMPONENT: RideRequestForm -->
+
+                <!-- My Ride Requests -->
+                <!-- @COMPONENT: MyRideRequests -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-6">My Ride Requests</h2>
+                    
+                    <div class="space-y-4">
+                        <!-- Active/Pending Request -->
+                        <div class="border-l-4 border-accent-500 bg-accent-50 rounded-lg p-4">
+                            <div class="flex items-start justify-between mb-3">
+                                <div>
+                                    <p class="font-medium text-gray-900">Ride to Downtown Office</p>
+                                    <p class="text-sm text-gray-600">Driver: Sarah Mitchell (DR7X9K)</p>
+                                    <p class="text-sm text-accent-600 font-medium">Tomorrow at 9:00 AM</p>
+                                </div>
+                                <span class="bg-accent-500 text-white text-xs font-medium px-2.5 py-1 rounded-full">Accepted</span>
+                            </div>
+                            
+                            <div class="space-y-2 mb-4">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-circle text-secondary-500 text-xs"></i>
+                                    <span class="text-sm text-gray-600">123 Home Street</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-map-marker-alt text-red-500 text-xs"></i>
+                                    <span class="text-sm text-gray-600">456 Business Plaza</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex space-x-3">
+                                <button data-event="click:trackRide" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-primary-500 rounded-lg hover:bg-primary-600 transition-colors">
+                                    <i class="fas fa-map-location-dot mr-2"></i>Track Ride
+                                </button>
+                                <button data-event="click:contactDriver" class="px-4 py-2 text-sm font-medium text-primary-600 bg-white border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors">
+                                    <i class="fas fa-phone mr-2"></i>Call Driver
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Pending Request -->
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <div class="flex items-start justify-between mb-3">
+                                <div>
+                                    <p class="font-medium text-gray-900">Airport Transfer</p>
+                                    <p class="text-sm text-gray-600">Driver: Mike Rodriguez (DK4P2L)</p>
+                                    <p class="text-sm text-gray-600">Friday at 2:30 PM</p>
+                                </div>
+                                <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-1 rounded-full">Pending</span>
+                            </div>
+                            
+                            <div class="space-y-2 mb-4">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-circle text-secondary-500 text-xs"></i>
+                                    <span class="text-sm text-gray-600">789 Apartment Complex</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-map-marker-alt text-red-500 text-xs"></i>
+                                    <span class="text-sm text-gray-600">International Airport</span>
+                                </div>
+                            </div>
+                            
+                            <button data-event="click:cancelRequest" class="w-full px-4 py-2 text-sm font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
+                                <i class="fas fa-times mr-2"></i>Cancel Request
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: MyRideRequests -->
+
+                <!-- Rider History -->
+                <!-- @COMPONENT: RiderHistory -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-6">Ride History</h2>
+                    
+                    <div class="space-y-4">
+                        <!-- @MAP: rideHistory.map(ride => ( -->
+                        <div class="flex items-center space-x-4 p-3 border border-gray-200 rounded-lg">
+                            <img class="h-10 w-10 rounded-full object-cover" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40" alt="Driver profile" data-mock="true">
+                            <div class="flex-1 min-w-0">
+                                <p class="font-medium text-gray-900" data-bind="ride.driver.name">John Parker</p>
+                                <p class="text-sm text-gray-500" data-bind="ride.completedAt">Last week</p>
+                                <p class="text-xs text-gray-400" data-bind="ride.route">Home → Mall</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-100 text-secondary-800">
+                                    Completed
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-4 p-3 border border-gray-200 rounded-lg">
+                            <img class="h-10 w-10 rounded-full object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40" alt="Driver profile" data-mock="true">
+                            <div class="flex-1 min-w-0">
+                                <p class="font-medium text-gray-900">Lisa Chen</p>
+                                <p class="text-sm text-gray-500">2 weeks ago</p>
+                                <p class="text-xs text-gray-400">Office → Station</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-100 text-secondary-800">
+                                    Completed
+                                </span>
+                            </div>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: RiderHistory -->
+            </div>
+        </main>
+        <!-- @END_COMPONENT: MainContent -->
+    </div>
+    <!-- @END_COMPONENT: AppContainer -->
+
+    <script>
+    (function() {
+        // TODO: Implement business logic, API calls, or state management
+        
+        // Role switching functionality
+        const roleButtons = document.querySelectorAll('[data-role]');
+        const driverDashboard = document.getElementById('driver-dashboard');
+        const riderDashboard = document.getElementById('rider-dashboard');
+        
+        roleButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const role = this.getAttribute('data-role');
+                
+                // Update button states
+                roleButtons.forEach(btn => {
+                    btn.classList.remove('bg-white', 'text-primary-600', 'shadow-sm');
+                    btn.classList.add('text-gray-600');
+                });
+                this.classList.add('bg-white', 'text-primary-600', 'shadow-sm');
+                this.classList.remove('text-gray-600');
+                
+                // Toggle dashboard visibility
+                if (role === 'driver') {
+                    driverDashboard.classList.remove('hidden');
+                    riderDashboard.classList.add('hidden');
+                } else {
+                    driverDashboard.classList.add('hidden');
+                    riderDashboard.classList.remove('hidden');
+                }
+            });
+        });
+        
+        // Availability toggle functionality
+        const availabilityToggle = document.querySelector('[data-event="click:toggleAvailability"]');
+        if (availabilityToggle) {
+            let isAvailable = true;
+            availabilityToggle.addEventListener('click', function() {
+                isAvailable = !isAvailable;
+                const toggle = this.querySelector('span:last-child');
+                const statusText = this.parentElement.querySelector('span');
+                
+                if (isAvailable) {
+                    this.classList.remove('bg-gray-300');
+                    this.classList.add('bg-secondary-500');
+                    toggle.classList.add('translate-x-6');
+                    toggle.classList.remove('translate-x-1');
+                    statusText.textContent = 'Available';
+                } else {
+                    this.classList.remove('bg-secondary-500');
+                    this.classList.add('bg-gray-300');
+                    toggle.classList.remove('translate-x-6');
+                    toggle.classList.add('translate-x-1');
+                    statusText.textContent = 'Unavailable';
+                }
+            });
+        }
+        
+        // Copy driver code functionality
+        const copyCodeBtn = document.querySelector('[data-event="click:copyDriverCode"]');
+        if (copyCodeBtn) {
+            copyCodeBtn.addEventListener('click', function() {
+                const codeElement = this.parentElement.querySelector('.font-mono');
+                const code = codeElement.textContent;
+                
+                // TODO: Implement actual clipboard copy functionality
+                // navigator.clipboard.writeText(code);
+                
+                // Temporary visual feedback
+                const originalText = this.innerHTML;
+                this.innerHTML = '<i class="fas fa-check mr-2"></i>Copied!';
+                this.classList.add('bg-secondary-50', 'border-secondary-300', 'text-secondary-600');
+                
+                setTimeout(() => {
+                    this.innerHTML = originalText;
+                    this.classList.remove('bg-secondary-50', 'border-secondary-300', 'text-secondary-600');
+                }, 2000);
+            });
+        }
+        
+        // Request handling
+        document.querySelectorAll('[data-event^="click:acceptRequest"], [data-event^="click:declineRequest"]').forEach(button => {
+            button.addEventListener('click', function() {
+                const action = this.getAttribute('data-event').includes('accept') ? 'accept' : 'decline';
+                const requestCard = this.closest('.border');
+                
+                // TODO: Implement actual request handling logic
+                
+                // Visual feedback
+                if (action === 'accept') {
+                    requestCard.classList.add('bg-secondary-50', 'border-secondary-300');
+                    this.textContent = 'Accepted';
+                    this.classList.remove('bg-secondary-500', 'hover:bg-secondary-600');
+                    this.classList.add('bg-secondary-600');
+                } else {
+                    requestCard.classList.add('bg-red-50', 'border-red-300');
+                    this.textContent = 'Declined';
+                    this.classList.remove('bg-red-50', 'hover:bg-red-100');
+                    this.classList.add('bg-red-100');
+                }
+                
+                // Disable both buttons
+                requestCard.querySelectorAll('button').forEach(btn => {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-50', 'cursor-not-allowed');
+                });
+            });
+        });
+        
+        // Form submission handling
+        const rideRequestForm = document.querySelector('[data-event="submit:submitRideRequest"]');
+        if (rideRequestForm) {
+            rideRequestForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // TODO: Implement form validation and submission logic
+                
+                // Basic validation example
+                const driverCode = this.querySelector('#driverCode').value;
+                const pickup = this.querySelector('#pickupLocation').value;
+                const dropoff = this.querySelector('#dropoffLocation').value;
+                
+                if (!driverCode || !pickup || !dropoff) {
+                    alert('Please fill in all required fields');
+                    return;
+                }
+                
+                // Temporary success feedback
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Request Sent!';
+                submitBtn.classList.add('bg-secondary-500');
+                submitBtn.disabled = true;
+                
+                setTimeout(() => {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.classList.remove('bg-secondary-500');
+                    submitBtn.disabled = false;
+                    this.reset();
+                }, 3000);
+            });
+        }
+    })();
+    </script>
+</body>
+</html>
